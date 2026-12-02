@@ -1,5 +1,32 @@
 export type CosmeticSlot = "head" | "face" | "effect" | "base";
+export const WEEKLY_COLLECTION = {
+  key: "2026-12-02-cordoba",
+  title: "La pista Córdoba",
+  date: "2026-12-02",
+  items: ["visor-cordoba", "orbit-cordoba", "base-cordoba"],
+} as const;
 export const COSMETICS = [
+  {
+    id: "visor-cordoba",
+    name: "Visor Córdoba",
+    slot: "face",
+    cost: 65,
+    description: "Lente envolvente en teal, con puente y patillas a medida.",
+  },
+  {
+    id: "orbit-cordoba",
+    name: "Órbita de pista",
+    slot: "effect",
+    cost: 90,
+    description: "Dos órbitas de luz con profundidad alrededor de tu figura.",
+  },
+  {
+    id: "base-cordoba",
+    name: "Base Córdoba",
+    slot: "base",
+    cost: 110,
+    description: "Un pedestal de estadio, con césped y el sello de la pista.",
+  },
   {
     id: "glasses",
     name: "Gafas Pro",

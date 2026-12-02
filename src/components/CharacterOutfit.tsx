@@ -1,17 +1,30 @@
-import { useId } from "react";
+import { COSMETICS } from "../domain/cosmetics";
+import { useId, useRef, useCallback } from "react";
 import type { Player } from "../domain/types";
 import { PlayerCharacter } from "./PlayerCharacter";
+import {
+  faceFit,
+  faceTransform,
+  type CharacterPose,
+} from "../domain/character-fit";
 import type { CharacterMood } from "../domain/characters";
 export function AccessoryArt({
   items,
   viewBox = "0 0 272 512",
+  group = false,
 }: {
   items: string[];
   viewBox?: string;
+  group?: boolean;
 }) {
   const id = useId().replaceAll(":", "");
+  const Root = group ? "g" : "svg";
   return (
-    <svg className="character-accessories" viewBox={viewBox} aria-hidden="true">
+    <Root
+      className={group ? undefined : "character-accessories"}
+      viewBox={group ? undefined : viewBox}
+      aria-hidden="true"
+    >
       <defs>
         <linearGradient id={id + "gold"} x1="0" y1="0" x2="1" y2="1">
           <stop stopColor="#fff2bd" />
@@ -19,7 +32,136 @@ export function AccessoryArt({
           <stop offset=".75" stopColor="#ffdd7e" />
           <stop offset="1" stopColor="#ad751d" />
         </linearGradient>
+        <linearGradient id={id + "visor"} x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#133c47" />
+          <stop offset=".45" stopColor="#1da099" />
+          <stop offset="1" stopColor="#08252f" />
+        </linearGradient>
+        <linearGradient id={id + "rim"} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#edf5d5" />
+          <stop offset=".45" stopColor="#b0ca62" />
+          <stop offset="1" stopColor="#3d7356" />
+        </linearGradient>
       </defs>
+      {items.includes("visor-cordoba") && (
+        <g>
+          <path
+            d="M65 96L78 102M196 102L207 95"
+            stroke="#18353e"
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+          <path
+            d="M76 90Q105 82 130 93Q136 97 142 93Q168 82 196 90L191 118Q167 133 145 116Q136 108 127 116Q104 133 81 118Z"
+            fill={"url(#" + id + "visor)"}
+            stroke="#bdd7bb"
+            strokeWidth="3"
+          />
+          <path
+            d="M84 94Q104 87 124 96M149 96Q171 87 188 94"
+            fill="none"
+            stroke="#c2f6d2"
+            strokeWidth="2"
+            opacity=".8"
+          />
+          <path
+            d="M91 96L84 111M103 94L91 118M159 95L151 109"
+            stroke="#ecfff9"
+            strokeWidth="3"
+            opacity=".18"
+          />
+          <path
+            d="M128 100Q136 94 144 100"
+            fill="none"
+            stroke="#b0ca62"
+            strokeWidth="3"
+          />
+          <circle cx="78" cy="100" r="2" fill="#b0ca62" />
+          <circle cx="194" cy="100" r="2" fill="#b0ca62" />
+        </g>
+      )}
+      {items.includes("orbit-cordoba-back") && (
+        <g fill="none" stroke="#5bd0b5" strokeWidth="2" opacity=".48">
+          <ellipse
+            cx="136"
+            cy="315"
+            rx="115"
+            ry="34"
+            transform="rotate(-20 136 315)"
+          />
+          <ellipse
+            cx="136"
+            cy="275"
+            rx="111"
+            ry="28"
+            transform="rotate(24 136 275)"
+          />
+        </g>
+      )}
+      {items.includes("orbit-cordoba") && (
+        <g className="accessory-orbit">
+          <path
+            d="M28 326Q70 370 176 329Q216 313 244 287"
+            fill="none"
+            stroke="#9ce7cb"
+            strokeWidth="3"
+          />
+          <path
+            d="M36 257Q93 319 228 284"
+            fill="none"
+            stroke="#b0ca62"
+            strokeWidth="2"
+          />
+          <circle cx="40" cy="337" r="5" fill="#b0ca62" />
+          <circle cx="230" cy="301" r="4" fill="#a4f3d9" />
+          <circle cx="198" cy="293" r="2" fill="#efffda" />
+        </g>
+      )}
+      {items.includes("base-cordoba") && (
+        <g>
+          <ellipse cx="136" cy="506" rx="118" ry="8" fill="#111c2530" />
+          <path
+            d="M22 492Q136 465 250 492V504Q136 529 22 504Z"
+            fill="#192637"
+            stroke="#354859"
+            strokeWidth="2"
+          />
+          <ellipse
+            cx="136"
+            cy="492"
+            rx="114"
+            ry="18"
+            fill={"url(#" + id + "rim)"}
+          />
+          <ellipse cx="136" cy="490" rx="98" ry="12" fill="#207b68" />
+          <path
+            d="M44 490H228M136 479V501"
+            stroke="#d7f0cc"
+            strokeWidth="1"
+            opacity=".65"
+          />
+          <ellipse
+            cx="136"
+            cy="490"
+            rx="18"
+            ry="5"
+            fill="none"
+            stroke="#d7f0cc"
+            opacity=".65"
+          />
+          <path
+            d="M28 501Q136 523 244 501"
+            fill="none"
+            stroke="#90c495"
+            strokeWidth="2"
+          />
+          <path
+            d="M101 507L111 508M118 509L130 509M143 509L155 508M164 508L174 506"
+            stroke="#b0ca62"
+            strokeWidth="2"
+          />
+        </g>
+      )}
       {items.includes("aura") && (
         <g className="accessory-aura" fill="none" stroke="#6bd7a7">
           <ellipse
@@ -107,7 +249,7 @@ export function AccessoryArt({
           ))}
         </g>
       )}
-    </svg>
+    </Root>
   );
 }
 export function CharacterOutfit({
@@ -121,12 +263,55 @@ export function CharacterOutfit({
   mood?: CharacterMood;
   animate?: boolean;
 }) {
+  const frontBody = useRef<SVGGElement>(null),
+    backBody = useRef<SVGGElement>(null),
+    head = useRef<SVGGElement>(null);
+  const follow = useCallback((p: CharacterPose) => {
+    const body = `translate(136 ${260 + p.bodyY}) rotate(${p.bodyAngle}) translate(-136 -260)`;
+    frontBody.current?.setAttribute("transform", body);
+    backBody.current?.setAttribute("transform", body);
+    head.current?.setAttribute(
+      "transform",
+      `translate(136 ${p.headPivot}) rotate(${p.headAngle}) translate(-136 -${p.headPivot})`,
+    );
+  }, []);
+  const bySlot = (slot: string) =>
+    items.filter((id) => COSMETICS.find((c) => c.id === id)?.slot === slot);
+  const bases = bySlot("base"),
+    faces = bySlot("face"),
+    hats = bySlot("head"),
+    effects = bySlot("effect");
   return (
     <span className="character-outfit" data-mood={mood} data-animate={animate}>
-      {items.includes("gold-base") && <AccessoryArt items={["gold-base"]} />}
+      {bases.length > 0 && <AccessoryArt items={bases} />}
       <span className="character-rig">
-        <PlayerCharacter {...{ player, mood, animate }} />
-        <AccessoryArt items={items.filter((id) => id !== "gold-base")} />
+        {items.includes("orbit-cordoba") && (
+          <svg
+            className="character-accessories accessory-rear"
+            viewBox="0 0 272 512"
+            aria-hidden="true"
+          >
+            <g ref={backBody}>
+              <AccessoryArt items={["orbit-cordoba-back"]} group />
+            </g>
+          </svg>
+        )}
+        <PlayerCharacter {...{ player, mood, animate }} onPose={follow} />
+        <svg
+          className="character-accessories accessory-front"
+          viewBox="0 0 272 512"
+          aria-hidden="true"
+        >
+          <g ref={frontBody}>
+            <AccessoryArt items={effects} group />
+            <g ref={head}>
+              <AccessoryArt items={hats} group />
+              <g transform={faceTransform(faceFit(player.id))}>
+                <AccessoryArt items={faces} group />
+              </g>
+            </g>
+          </g>
+        </svg>
       </span>
     </span>
   );

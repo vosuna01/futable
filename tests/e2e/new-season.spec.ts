@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { createDemo } from "../../src/demo/data";
 import { COSMETICS } from "../../src/domain/cosmetics";
 const user = "91000000-0000-4000-8000-000000000001";
-async function setup(page: Page) {
+async function setup(page: Page, retiredOwned = false) {
   const data = createDemo();
   const old = data.seasons[0];
   old.status = "closed";
@@ -25,8 +25,8 @@ async function setup(page: Page) {
   data.loadouts = {};
   let seen = false,
     balance = 100;
-  const owned: string[] = [];
-  let equipped: string[] = [];
+  const owned: string[] = retiredOwned ? ["glasses"] : [];
+  let equipped: string[] = retiredOwned ? ["glasses"] : [];
   const wallet = {
     id: "wallet",
     player_id: data.players[0].id,
@@ -116,7 +116,10 @@ async function setup(page: Page) {
       else if (endpoint === "shop_snapshot")
         body = {
           player_id: data.players[0].id,
-          catalog: COSMETICS,
+          catalog: COSMETICS.map((c) => ({
+            ...c,
+            enabled: !retiredOwned || c.id !== "glasses",
+          })),
           owned,
           equipped,
         };
@@ -124,7 +127,9 @@ async function setup(page: Page) {
         const { p_action, p_input } = req.postDataJSON();
         if (p_action === "buy") {
           owned.push(p_input.item_id);
-          balance -= 40;
+          balance -= COSMETICS.find((c) => c.id === p_input.item_id)!.cost;
+          if (p_input.item_id === "visor-cordoba")
+            expect(p_input.supported_items).toContain("visor-cordoba");
         } else {
           equipped = p_input.items;
           data.loadouts = { [data.players[0].id]: equipped };
@@ -192,7 +197,7 @@ test("wardrobe filters, collection and slots keep a coherent preview", async ({
     "Tu colección empieza aquí",
   );
   await page.getByRole("button", { name: /Explorar la tienda/ }).click();
-  await expect(page.locator(".shop-item")).toHaveCount(6);
+  await expect(page.locator(".shop-item")).toHaveCount(9);
   await page.getByRole("button", { name: "Cabeza", exact: true }).click();
   await expect(page.locator(".shop-item")).toHaveCount(2);
   await page
@@ -292,4 +297,62 @@ test("shop previews, confirms purchase and equips without reducing coins score",
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("retired owned pieces remain in collection without going on sale again", async ({
+  page,
+}) => {
+  await setup(page, true);
+  await page.goto("/");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Saltar", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Club", exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Vestuario · Personalizar/ }).click();
+  await expect(
+    page.locator(".shop-item").filter({ hasText: "Gafas Pro" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: /Mi colección/ }).click();
+  const piece = page.locator(".shop-item").filter({ hasText: "Gafas Pro" });
+  await expect(piece).toContainText("En tu inventario");
+  await expect(
+    piece.getByRole("button", { name: "Comprar", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Quitar Gafas Pro", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Guardar conjunto" }).click();
+  await expect(page.getByRole("status")).toContainText("Conjunto guardado");
+  await piece.getByRole("button", { name: "Probar", exact: true }).click();
+  await page.getByRole("button", { name: "Guardar conjunto" }).click();
+  await expect(page.getByRole("status")).toContainText("Conjunto guardado");
+});
+
+test("buys a weekly novelty only with a renderer that supports it", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Saltar", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Club", exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Vestuario · Personalizar/ }).click();
+  const piece = page.locator(".shop-item").filter({ hasText: "Visor Córdoba" });
+  await piece.getByRole("button", { name: "Probar", exact: true }).click();
+  await piece.getByRole("button", { name: "Comprar", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Confirmar compra · 65 coins" })
+    .click();
+  await expect(piece).toContainText("En tu inventario");
+  expect(state.balance()).toBe(35);
+  await page.getByRole("button", { name: "Guardar conjunto" }).click();
+  await expect(page.getByRole("status")).toContainText("Conjunto guardado");
 });

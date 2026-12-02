@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../data/supabase";
 import type { Season, Snapshot, Player } from "../domain/types";
-import { COSMETICS, tryCosmetic } from "../domain/cosmetics";
+import { COSMETICS, WEEKLY_COLLECTION, tryCosmetic } from "../domain/cosmetics";
 import { CharacterOutfit, AccessoryArt } from "./CharacterOutfit";
 import { Modal } from "./ui";
 import {
@@ -27,6 +27,9 @@ const slots = [
   { id: "base", label: "Bases", Icon: Layers3 },
 ] as const;
 const frames: Record<string, string> = {
+  "visor-cordoba": "52 66 168 84",
+  "orbit-cordoba": "0 205 272 180",
+  "base-cordoba": "10 466 252 63",
   glasses: "50 65 175 85",
   cap: "48 -12 185 110",
   crown: "55 -12 165 112",
@@ -53,10 +56,16 @@ export function Shop({
     [preview, setPreview] = useState<string[]>([]),
     [playerId, setPlayerId] = useState<string | null>(null),
     [balance, setBalance] = useState<number | null>(null),
-    [catalog, setCatalog] =
-      useState<
-        readonly { id: string; name: string; slot: string; cost: number }[]
-      >(COSMETICS),
+    [catalog, setCatalog] = useState<
+      readonly {
+        id: string;
+        name: string;
+        slot: string;
+        cost: number;
+        enabled?: boolean;
+        collection_key?: string;
+      }[]
+    >(COSMETICS),
     [buy, setBuy] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -163,7 +172,12 @@ export function Shop({
   const visible = catalog.filter(
     (c) =>
       (filter === "all" || c.slot === filter) &&
-      (!collection || owned.includes(c.id)),
+      (collection ? owned.includes(c.id) : c.enabled !== false),
+  );
+  const weekly = catalog.filter(
+    (c) =>
+      c.enabled !== false &&
+      (WEEKLY_COLLECTION.items as readonly string[]).includes(c.id),
   );
   const canBuy = (cost: number) =>
     !busy &&
@@ -351,7 +365,7 @@ export function Shop({
         >
           <div className="wardrobe-catalog-header">
             <div>
-              <span className="wardrobe-kicker">COLECCIÓN / 01</span>
+              <span className="wardrobe-kicker">EL VESTUARIO DE LA LIGA</span>
               <h2>
                 Pequeños detalles.
                 <br />
@@ -363,6 +377,38 @@ export function Shop({
               <small>/{catalog.length} tuyos</small>
             </span>
           </div>
+          {weekly.length > 0 && (
+            <div className="wardrobe-weekly">
+              <span>
+                ESTRENO /{" "}
+                {new Intl.DateTimeFormat("es-ES", {
+                  day: "numeric",
+                  month: "short",
+                  timeZone: "Europe/Madrid",
+                })
+                  .format(new Date(WEEKLY_COLLECTION.date + "T12:00:00Z"))
+                  .toUpperCase()}{" "}
+                · RENOVACIÓN LOS MIÉRCOLES
+              </span>
+              <h3>{WEEKLY_COLLECTION.title}</h3>
+              <p>Tres piezas con la firma de nuestra pista.</p>
+              <div>
+                {weekly.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => {
+                      setCollection(false);
+                      setFilter(c.slot);
+                      tryOn(c.id);
+                    }}
+                  >
+                    {c.name}
+                    <b>{c.cost} coins</b>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="wardrobe-tabs" aria-label="Catálogo o inventario">
             <button
               aria-pressed={!collection}
@@ -602,6 +648,7 @@ export function Shop({
               onClick={() =>
                 void action("buy", {
                   item_id: item.id,
+                  supported_items: COSMETICS.map((c) => c.id),
                   expected_cost: item.cost,
                   season_id: season?.id,
                 })

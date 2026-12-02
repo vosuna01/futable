@@ -375,4 +375,96 @@ describe.sequential("League and Cup production migration", () => {
     ).rejects.toThrow(/permission denied/);
     await db.exec("reset role");
   });
+  it("keeps retired purchases visible and equippable while blocking new sales", async () => {
+    await db.exec(
+      "update public.cosmetic_catalog set enabled=false where id='glasses'",
+    );
+    const snapshot = (
+      await db.query<any>("select public.shop_snapshot($1) v", [league])
+    ).rows[0].v;
+    expect(snapshot.catalog.find((c: any) => c.id === "glasses")).toMatchObject(
+      { enabled: false },
+    );
+    await db.query("select public.shop_command($1,'equip',$2)", [
+      league,
+      JSON.stringify({ operation_id: id(++op), items: ["glasses"] }),
+    ]);
+    const other = id(777);
+    await db.query("insert into auth.users(id) values($1)", [other]);
+    await db.query(
+      "insert into public.league_memberships(league_id,user_id,role) values($1,$2,'player')",
+      [league, other],
+    );
+    await db.query("update public.players set account_id=$1 where id=$2", [
+      other,
+      p(1),
+    ]);
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+      other,
+    ]);
+    const otherSnapshot = (
+      await db.query<any>("select public.shop_snapshot($1) v", [league])
+    ).rows[0].v;
+    expect(otherSnapshot.catalog.some((c: any) => c.id === "glasses")).toBe(
+      false,
+    );
+    await expect(
+      db.query("select public.shop_command($1,'buy',$2)", [
+        league,
+        JSON.stringify({
+          operation_id: id(++op),
+          item_id: "glasses",
+          expected_cost: 40,
+          season_id: season,
+        }),
+      ]),
+    ).rejects.toThrow(/precio/);
+    await db.exec(
+      "update public.cosmetic_catalog set enabled=true where id='visor-cordoba'",
+    );
+    await expect(
+      db.query("select public.shop_command($1,'buy',$2)", [
+        league,
+        JSON.stringify({
+          operation_id: id(++op),
+          item_id: "visor-cordoba",
+          expected_cost: 65,
+          season_id: season,
+        }),
+      ]),
+    ).rejects.toThrow(/Actualiza/);
+    const opid = id(++op),
+      input = {
+        operation_id: opid,
+        item_id: "visor-cordoba",
+        supported_items: ["visor-cordoba"],
+        expected_cost: 65,
+        season_id: season,
+      };
+    await db.query("select public.shop_command($1,'buy',$2)", [
+      league,
+      JSON.stringify(input),
+    ]);
+    await db.query("select public.shop_command($1,'buy',$2)", [
+      league,
+      JSON.stringify(input),
+    ]);
+    expect(
+      Number(
+        (
+          await db.query<any>(
+            "select balance from public.coin_wallets where season_id=$1 and player_id=$2",
+            [season, p(1)],
+          )
+        ).rows[0].balance,
+      ),
+    ).toBe(35);
+    await db.query("select public.shop_command($1,'equip',$2)", [
+      league,
+      JSON.stringify({ operation_id: id(++op), items: ["visor-cordoba"] }),
+    ]);
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+      user,
+    ]);
+  });
 });

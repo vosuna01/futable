@@ -1131,3 +1131,94 @@
     transform: none;
   }
 }
+.accessory-rear {
+  z-index: 0;
+}
+.character-rig > .player-character {
+  z-index: 1;
+}
+.accessory-front {
+  z-index: 2;
+}
+.accessory-orbit {
+  animation: accessory-glow 2.8s ease-in-out infinite alternate;
+}
+.character-outfit:has(.player-character.loading) .character-accessories,
+.character-outfit:has(.player-character.fallback) .character-accessories {
+  visibility: hidden;
+}
+.wardrobe-weekly {
+  background: linear-gradient(120deg, #21193c, #263f43);
+  border: 1px solid #ffffff22;
+  border-radius: 16px;
+  padding: 20px;
+  margin: 0 0 20px;
+  color: #fff;
+}
+.wardrobe-weekly > span {
+  font: 8px var(--font-mono);
+  letter-spacing: 1px;
+  color: #b0ca62;
+}
+.wardrobe .wardrobe-weekly h3 {
+  font-size: 23px;
+  color: #fff;
+  margin: 9px 0 6px;
+  letter-spacing: -0.7px;
+}
+.wardrobe .wardrobe-weekly p {
+  font-size: 11px;
+  color: #c1d9d3;
+  line-height: 1.7;
+}
+.wardrobe-weekly > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 14px;
+}
+.wardrobe-weekly button {
+  padding: 9px 11px;
+  background: #ffffff0b;
+  border: 1px solid #ffffff24;
+  border-radius: 9px;
+  color: #edf4e9;
+  font-size: 10px;
+  display: flex;
+  gap: 12px;
+  min-height: 39px;
+  align-items: center;
+}
+.wardrobe-weekly b {
+  font: 9px var(--font-mono);
+  color: #c6dfa0;
+}
+.wardrobe
+  .shop-item[data-item="orbit-cordoba"]
+  .shop-item-art
+  > .character-accessories {
+  width: 85%;
+  height: 100px;
+}
+@media (max-width: 760px) {
+  .wardrobe-weekly {
+    padding: 15px;
+  }
+  .wardrobe-weekly > span {
+    font-size: 6px;
+    letter-spacing: 0.5px;
+  }
+  .wardrobe .wardrobe-weekly h3 {
+    font-size: 21px;
+  }
+  .wardrobe-weekly button {
+    font-size: 9px;
+    padding: 8px;
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .accessory-orbit {
+    animation: none;
+  }
+}

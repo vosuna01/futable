@@ -1,3 +1,4 @@
+import type { CharacterPose } from "../domain/character-fit";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../data/supabase";
 import {
@@ -45,14 +46,19 @@ export function PlayerCharacter({
   player,
   mood = "idle",
   animate = true,
+  onPose,
 }: {
   player: Player;
   mood?: CharacterMood;
   animate?: boolean;
+  onPose?: (pose: CharacterPose) => void;
 }) {
   const asset = characterFor(player);
   return asset ? (
-    <CharacterCanvas key={asset.file} {...{ asset, player, mood, animate }} />
+    <CharacterCanvas
+      key={asset.file}
+      {...{ asset, player, mood, animate, onPose }}
+    />
   ) : (
     <span className="player-character fallback">
       <Avatar player={player} size="large" />
@@ -64,11 +70,13 @@ function CharacterCanvas({
   player,
   mood,
   animate,
+  onPose,
 }: {
   asset: CharacterAsset;
   player: Player;
   mood: CharacterMood;
   animate: boolean;
+  onPose?: (pose: CharacterPose) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [loaded, setLoaded] = useState(false);
@@ -112,6 +120,14 @@ function CharacterCanvas({
         expression = frame;
         expressionAt = elapsed;
       }
+      onPose?.({
+        bodyY: moves ? Math.sin(elapsed / 260) * (mood === "goal" ? 5 : 2) : 0,
+        bodyAngle:
+          ((moves ? Math.sin(elapsed / 430) * 0.014 : 0) * 180) / Math.PI,
+        headAngle:
+          ((moves ? Math.sin(elapsed / 340) * 0.018 : 0) * 180) / Math.PI,
+        headPivot: head,
+      });
       ctx.clearRect(0, 0, 272, 512);
       ctx.save();
       ctx.translate(
@@ -195,7 +211,7 @@ function CharacterCanvas({
       observer?.disconnect();
       media.removeEventListener("change", motionChange);
     };
-  }, [asset, mood, animate]);
+  }, [asset, mood, animate, onPose]);
   return (
     <span className={`player-character ${loaded ? "ready" : "loading"}`}>
       {!loaded && (
