@@ -1,0 +1,498 @@
+import * as T from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
+import { appearanceOf, type Appearance } from "../domain/appearance";
+import type { CharacterMood } from "../domain/characters";
+import { foosballHead } from "./foosball-head";
+import type { FaceFit } from "../domain/character-fit";
+
+/** A solid, armless foosball figurine: one joined kicking foot, never a humanoid rig. */
+export async function foosballModel(
+  input: Appearance | undefined,
+  items: readonly string[],
+  fit?: FaceFit,
+) {
+  const a = appearanceOf(input),
+    has = (id: string) => items.includes(id),
+    head = await foosballHead(a);
+  const root = new T.Group(),
+    pivot = new T.Group(),
+    figure = new T.Group();
+  root.add(pivot);
+  pivot.position.y = 1.42;
+  pivot.add(figure);
+  figure.position.y = -1.42;
+  figure.add(head.root);
+  const geometries = new Set<T.BufferGeometry>(),
+    materials = new Set<T.Material>(),
+    textures = new Set<T.Texture>();
+  const material = (color: string, metalness = 0, roughness = 0.3) => {
+    const m = new T.MeshPhysicalMaterial({
+      color,
+      metalness,
+      roughness,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.22,
+    });
+    materials.add(m);
+    return m;
+  };
+  const kit = material(a.shirt),
+    shorts = material(a.shorts),
+    skin = material(a.skin, 0, 0.52),
+    trim = material("#f4f1e8"),
+    navy = material("#21193c"),
+    gold = material("#d4a543", 0.78, 0.23);
+  function mesh(
+    parent: T.Object3D,
+    g: T.BufferGeometry,
+    m: T.Material,
+    x = 0,
+    y = 0,
+    z = 0,
+  ) {
+    geometries.add(g);
+    const o = new T.Mesh(g, m);
+    o.position.set(x, y, z);
+    o.castShadow = true;
+    o.receiveShadow = true;
+    parent.add(o);
+    return o;
+  }
+
+  const torsoGeometry = new T.LatheGeometry(
+    [
+      [0.3, 1.08],
+      [0.33, 1.1],
+      [0.35, 1.27],
+      [0.38, 1.5],
+      [0.45, 1.7],
+      [0.45, 1.8],
+      [0.41, 1.88],
+      [0.32, 1.93],
+      [0.14, 1.99],
+    ].map(([r, y]) => new T.Vector2(r, y)),
+    64,
+  );
+  torsoGeometry.scale(1, 1, 0.62);
+  const torso = mesh(figure, torsoGeometry, kit);
+  const design = has("shirt-heritage") ? 2 : has("shirt-striker") ? 1 : 0;
+  if (design) {
+    kit.customProgramCacheKey = () => `foosball-kit-${design}`;
+    kit.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        "varying vec3 vBody;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvBody=position;",
+        );
+      shader.fragmentShader =
+        "varying vec3 vBody;\n" +
+        shader.fragmentShader.replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+ ${design === 2 ? "if(mod(vBody.x+.5,.20)<.075)diffuseColor.rgb=vec3(.022,.014,.055);" : "float band=vBody.y-vBody.x*.14;if((band>1.38&&band<1.42)||(band>1.49&&band<1.52))diffuseColor.rgb=vec3(.92,.92,.86);"}`,
+        );
+    };
+  }
+  mesh(figure, new T.CylinderGeometry(0.13, 0.135, 0.18, 48), skin, 0, 1.97, 0);
+  const collar = mesh(
+    figure,
+    new T.TorusGeometry(0.14, 0.021, 12, 48),
+    trim,
+    0,
+    1.945,
+    0,
+  );
+  collar.rotation.x = Math.PI / 2;
+  collar.scale.z = 0.75;
+  // No sleeves, shoulders-as-arms, fingers or articulated legs: these are painted solid parts.
+  mesh(
+    figure,
+    new RoundedBoxGeometry(0.65, 0.3, 0.36, 5, 0.05),
+    shorts,
+    0,
+    0.96,
+    0,
+  );
+  const seam = mesh(
+    figure,
+    new T.BoxGeometry(0.008, 0.2, 0.004),
+    material("#000000", 0, 0.7),
+    0,
+    0.92,
+    0.185,
+  );
+  (seam.material as T.Material).transparent = true;
+  (seam.material as T.MeshPhysicalMaterial).opacity = 0.13;
+  if (has("shorts-pro"))
+    for (const s of [-1, 1])
+      mesh(
+        figure,
+        new RoundedBoxGeometry(0.027, 0.22, 0.025, 3, 0.008),
+        trim,
+        s * 0.28,
+        0.98,
+        0.17,
+      );
+  mesh(
+    figure,
+    new RoundedBoxGeometry(0.52, 0.22, 0.3, 4, 0.038),
+    skin,
+    0,
+    0.7,
+    0,
+  );
+  mesh(
+    figure,
+    new RoundedBoxGeometry(0.51, 0.34, 0.3, 4, 0.035),
+    trim,
+    0,
+    0.43,
+    0,
+  );
+  mesh(
+    figure,
+    new RoundedBoxGeometry(0.515, 0.028, 0.305, 3, 0.01),
+    kit,
+    0,
+    0.55,
+    0,
+  );
+  const socksSeam = mesh(
+    figure,
+    new T.BoxGeometry(0.006, 0.29, 0.003),
+    material("#21193c", 0, 0.8),
+    0,
+    0.42,
+    0.152,
+  );
+  (socksSeam.material as T.MeshPhysicalMaterial).transparent = true;
+  (socksSeam.material as T.MeshPhysicalMaterial).opacity = 0.18;
+  const bootMat = has("vip-boots")
+    ? gold
+    : material(a.boots, has("boots-velocity") ? 0.32 : 0, 0.28);
+  mesh(
+    figure,
+    new RoundedBoxGeometry(0.62, 0.235, 0.43, 6, 0.065),
+    bootMat,
+    0,
+    0.17,
+    0.025,
+  );
+  mesh(
+    figure,
+    new RoundedBoxGeometry(0.62, 0.033, 0.43, 4, 0.012),
+    navy,
+    0,
+    0.068,
+    0.025,
+  );
+  if (has("boots-velocity")) {
+    for (const s of [-1, 1]) {
+      const flash = mesh(
+        figure,
+        new T.BoxGeometry(0.2, 0.018, 0.006),
+        material("#b0ca62"),
+        s * 0.13,
+        0.19,
+        0.242,
+      );
+      flash.rotation.z = -s * 0.18;
+    }
+  }
+  const badgeCanvas = document.createElement("canvas");
+  badgeCanvas.width = 256;
+  badgeCanvas.height = 256;
+  const ctx = badgeCanvas.getContext("2d")!;
+  ctx.fillStyle = "#f4f1e8";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "900 162px sans-serif";
+  ctx.fillText(String(a.number), 128, 148);
+  const badgeTexture = new T.CanvasTexture(badgeCanvas);
+  badgeTexture.colorSpace = T.SRGBColorSpace;
+  textures.add(badgeTexture);
+  const badgeMaterial = new T.MeshStandardMaterial({
+    map: badgeTexture,
+    transparent: true,
+    depthWrite: false,
+    roughness: 0.5,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+  });
+  materials.add(badgeMaterial);
+  root.updateMatrixWorld(true);
+  mesh(
+    figure,
+    new DecalGeometry(
+      torso,
+      new T.Vector3(0.01, 1.51, 0.24),
+      new T.Euler(),
+      new T.Vector3(0.28, 0.28, 0.18),
+    ),
+    badgeMaterial,
+  );
+  // Glove award is a chest insignia, never a pair of human hands on the figurine.
+  if (has("vip-gloves")) {
+    const plaque = mesh(
+      figure,
+      new T.CircleGeometry(0.069, 40),
+      gold,
+      -0.21,
+      1.75,
+      0.266,
+    );
+    plaque.scale.y = 1.12;
+    const glove = new T.Shape();
+    glove.moveTo(-0.025, -0.03);
+    glove.lineTo(-0.032, 0.015);
+    glove.quadraticCurveTo(-0.035, 0.035, -0.02, 0.024);
+    glove.lineTo(-0.016, 0.005);
+    glove.lineTo(-0.014, 0.042);
+    glove.lineTo(-0.006, 0.045);
+    glove.lineTo(-0.002, 0.015);
+    glove.lineTo(0.002, 0.047);
+    glove.lineTo(0.011, 0.045);
+    glove.lineTo(0.01, 0.014);
+    glove.lineTo(0.019, 0.04);
+    glove.lineTo(0.027, 0.035);
+    glove.lineTo(0.02, -0.008);
+    glove.lineTo(0.018, -0.03);
+    glove.closePath();
+    mesh(figure, new T.ShapeGeometry(glove), navy, -0.21, 1.75, 0.269);
+  }
+  const portraitMaterial = new T.MeshBasicMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: T.FrontSide,
+  });
+  materials.add(portraitMaterial);
+  const portrait = mesh(
+    figure,
+    new T.PlaneGeometry((272 * 3.1) / 512, (205 * 3.1) / 512),
+    portraitMaterial,
+    0,
+    3.15 - (205 * 3.1) / 1024,
+    0.15,
+  );
+  portrait.visible = false;
+  const headAccessories = new T.Group();
+  figure.add(headAccessories);
+  if (a.face === "real") {
+    headAccessories.position.z = 0.07;
+    headAccessories.scale.set(4.7 * (fit?.sx ?? 1), 3.8 * (fit?.sy ?? 1), 1.2);
+    headAccessories.position.y =
+      3.15 - ((fit?.y ?? 100) * 3.1) / 512 - 1.694 * headAccessories.scale.y;
+  } else {
+    headAccessories.scale.setScalar(3.8);
+    headAccessories.position.y = -3.922;
+  }
+  function attachHead(node: T.Object3D, y: number) {
+    headAccessories.add(node);
+    node.position.set(0, y, 0);
+  }
+  const crown = items.find((id) =>
+    ["crown", "vip-gold", "vip-silver", "vip-bronze"].includes(id),
+  );
+  if (crown) {
+    const crownGroup = new T.Group(),
+      m =
+        crown === "vip-silver"
+          ? material("#c5ced8", 0.8, 0.22)
+          : crown === "vip-bronze"
+            ? material("#b67e50", 0.75, 0.25)
+            : gold;
+    mesh(
+      crownGroup,
+      new T.CylinderGeometry(0.093, 0.091, 0.032, 48, 1, true),
+      m,
+      0,
+      0,
+      0,
+    );
+    for (let i = 0; i < 8; i++) {
+      const t = (i * Math.PI) / 4;
+      mesh(
+        crownGroup,
+        new T.ConeGeometry(0.017, 0.052, 4),
+        m,
+        Math.sin(t) * 0.091,
+        0.036,
+        Math.cos(t) * 0.091,
+      );
+    }
+    attachHead(crownGroup, 1.82);
+  }
+  if (has("cap")) {
+    const group = new T.Group();
+    const cap = mesh(
+      group,
+      new T.SphereGeometry(0.1, 32, 20, 0, Math.PI * 2, 0, 1.5),
+      material("#1da099"),
+    );
+    cap.scale.y = 0.7;
+    const visor = mesh(
+      group,
+      new T.SphereGeometry(1, 32, 12),
+      material("#127b76"),
+      0,
+      0.005,
+      0.075,
+    );
+    visor.scale.set(0.097, 0.006, 0.064);
+    attachHead(group, 1.775);
+  }
+  if (has("glasses") || has("visor-cordoba")) {
+    const group = new T.Group(),
+      lens = material(has("visor-cordoba") ? "#14666c" : "#151426", 0.4, 0.21);
+    for (const s of [-1, 1]) {
+      const l = mesh(
+        group,
+        new T.SphereGeometry(1, 24, 16),
+        lens,
+        s * 0.043,
+        0,
+        0.099,
+      );
+      l.scale.set(0.038, 0.024, 0.011);
+      mesh(
+        group,
+        new T.BoxGeometry(0.008, 0.006, 0.085),
+        gold,
+        s * 0.079,
+        0,
+        0.06,
+      );
+    }
+    mesh(group, new T.BoxGeometry(0.025, 0.006, 0.008), gold, 0, 0, 0.104);
+    attachHead(group, 1.694);
+  }
+  const base = has("gold-base")
+    ? gold
+    : material(has("base-cordoba") ? "#127b76" : "#21193c", 0.4, 0.36);
+  mesh(root, new T.CylinderGeometry(0.68, 0.7, 0.065, 64), base, 0, -0.015, 0);
+  const rim = mesh(
+    root,
+    new T.TorusGeometry(0.66, 0.011, 10, 64),
+    material("#b0ca62", 0.4, 0.3),
+    0,
+    0.024,
+    0,
+  );
+  rim.rotation.x = Math.PI / 2;
+  if (has("base-cordoba")) {
+    const points = [
+      [-0.5, -0.32],
+      [0.5, -0.32],
+      [0.5, 0.32],
+      [-0.5, 0.32],
+      [-0.5, -0.32],
+    ].map(([x, z]) => new T.Vector3(x, 0.02, z));
+    const lines = new T.BufferGeometry().setFromPoints(points);
+    geometries.add(lines);
+    const chalk = new T.LineBasicMaterial({
+      color: "#eaf4d3",
+      transparent: true,
+      opacity: 0.65,
+    });
+    materials.add(chalk);
+    root.add(new T.Line(lines, chalk));
+    const middle = new T.BufferGeometry().setFromPoints([
+      new T.Vector3(0, 0.02, -0.32),
+      new T.Vector3(0, 0.02, 0.32),
+    ]);
+    geometries.add(middle);
+    root.add(new T.Line(middle, chalk));
+  }
+  const fx = new T.Group();
+  root.add(fx);
+  if (has("orbit-cordoba") || has("aura"))
+    for (let i = 0; i < 2; i++) {
+      const ring = mesh(
+        fx,
+        new T.TorusGeometry(0.7, 0.009, 10, 64),
+        material(i ? "#b0ca62" : "#7ddcca", 0.45, 0.3),
+        0,
+        1.03 + i * 0.5,
+        0,
+      );
+      ring.rotation.x = 1.2;
+      ring.rotation.z = i ? 0.2 : -0.2;
+    }
+  if (has("spark"))
+    for (let i = 0; i < 9; i++)
+      mesh(
+        fx,
+        new T.OctahedronGeometry(0.022),
+        gold,
+        Math.sin(i * 2.4) * 0.64,
+        0.2 + i * 0.27,
+        Math.cos(i * 2.4) * 0.4,
+      );
+  const shieldShape = new T.Shape();
+  shieldShape.moveTo(-0.035, 0.045);
+  shieldShape.lineTo(0.035, 0.045);
+  shieldShape.lineTo(0.03, -0.016);
+  shieldShape.quadraticCurveTo(0, -0.065, -0.03, -0.016);
+  shieldShape.closePath();
+  mesh(figure, new T.ShapeGeometry(shieldShape), trim, 0.2, 1.76, 0.268);
+  const clubA = new T.Shape();
+  clubA.moveTo(-0.022, -0.025);
+  clubA.lineTo(-0.007, 0.028);
+  clubA.lineTo(0.007, 0.028);
+  clubA.lineTo(0.022, -0.025);
+  clubA.lineTo(0.01, -0.025);
+  clubA.lineTo(0, 0.009);
+  clubA.lineTo(-0.01, -0.025);
+  clubA.closePath();
+  mesh(figure, new T.ShapeGeometry(clubA), navy, 0.2, 1.76, 0.27);
+  const firstHeadPosition = head.root.position.clone();
+  return {
+    root,
+    faceMaterial: torso.material,
+    setFace(texture: T.Texture) {
+      portraitMaterial.map = texture;
+      portraitMaterial.needsUpdate = true;
+      portrait.visible = true;
+      head.root.visible = false;
+    },
+    setSkin(color: T.Color) {
+      skin.color.copy(color);
+      head.setSkin(color);
+    },
+    pose(t: number, mood: CharacterMood, motion: boolean, rotation: number) {
+      const goal = motion && mood !== "idle",
+        phase = goal ? Math.min(t / 1.6, 1) : 0;
+      root.rotation.y = rotation - 0.08;
+      pivot.rotation.set(0, 0, 0);
+      pivot.position.y = 1.42;
+      if (motion) {
+        if (goal && has("celebration-spin"))
+          pivot.rotation.x = -Math.PI * 2 * phase;
+        else if (goal && has("celebration-salute"))
+          pivot.rotation.x = Math.sin(phase * Math.PI) * 0.42;
+        else if (goal && has("celebration-heart"))
+          pivot.position.y += Math.abs(Math.sin(phase * Math.PI * 2)) * 0.18;
+        else if (goal) {
+          pivot.rotation.z = Math.sin(t * 5) * 0.045;
+          pivot.position.y += Math.abs(Math.sin(t * 4)) * 0.045;
+        } else pivot.rotation.z = Math.sin(t * 1.6) * 0.008;
+      }
+      if (portrait.visible) {
+        const flip = Math.abs(pivot.rotation.x) % (Math.PI * 2);
+        head.root.visible =
+          Math.abs(rotation) > 0.6 || (flip > 0.7 && flip < Math.PI * 2 - 0.7);
+      }
+      head.root.position.copy(firstHeadPosition);
+      head.pose(t, motion);
+      fx.rotation.y = motion ? t * 0.18 : 0;
+    },
+    dispose() {
+      head.dispose();
+      for (const geometry of geometries) geometry.dispose();
+      for (const m of materials) m.dispose();
+      for (const texture of textures) texture.dispose();
+    },
+  };
+}

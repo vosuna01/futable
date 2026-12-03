@@ -19,12 +19,19 @@ import {
   ArrowUpRight,
   Shirt,
 } from "lucide-react";
-import type { CharacterMood } from "../domain/characters";
+import { characterFor, type CharacterMood } from "../domain/characters";
+import { appearanceOf, type Appearance } from "../domain/appearance";
+import { AppearanceEditor } from "./AppearanceEditor";
 const slots = [
   { id: "head", label: "Cabeza", Icon: Crown },
   { id: "face", label: "Cara", Icon: Glasses },
   { id: "effect", label: "Efectos", Icon: Sparkles },
   { id: "base", label: "Bases", Icon: Layers3 },
+  { id: "shirt", label: "Camisetas", Icon: Shirt },
+  { id: "shorts", label: "Pantalones", Icon: Shirt },
+  { id: "boots", label: "Botas", Icon: ShieldCheck },
+  { id: "hands", label: "Insignias", Icon: ShieldCheck },
+  { id: "celebration", label: "Celebraciones", Icon: Sparkles },
 ] as const;
 const frames: Record<string, string> = {
   "visor-cordoba": "52 66 168 84",
@@ -64,6 +71,7 @@ export function Shop({
         cost: number;
         enabled?: boolean;
         collection_key?: string;
+        reward_only?: boolean;
       }[]
     >(COSMETICS),
     [buy, setBuy] = useState<string | null>(null),
@@ -83,12 +91,29 @@ export function Shop({
     [mood, setMood] = useState<CharacterMood>("idle"),
     [expanded, setExpanded] = useState(false);
   const [poseKey, setPoseKey] = useState(0);
-  const player = data.players.find((p) => p.id === playerId) ?? me;
+  const [look, setLook] = useState<Appearance>(() =>
+    appearanceOf(me?.appearance),
+  );
+  const [savedLook, setSavedLook] = useState<Appearance>(() =>
+    appearanceOf(me?.appearance),
+  );
+  const [rotation, setRotation] = useState(0);
+  const originalPlayer = data.players.find((p) => p.id === playerId) ?? me;
+  const player = originalPlayer
+    ? { ...originalPlayer, appearance: look }
+    : undefined;
   const item = catalog.find((c) => c.id === buy);
   async function refresh() {
     if (!supabase || demo) {
       setBalance(100);
       setPlayerId(data.players[0]?.id ?? null);
+      setCatalog(
+        COSMETICS.map((c) => ({
+          ...c,
+          enabled: !c.id.startsWith("vip-"),
+          reward_only: c.id.startsWith("vip-"),
+        })),
+      );
       return;
     }
     const n = ++read.current;
@@ -111,6 +136,14 @@ export function Shop({
     setEquipped(s.data.equipped ?? []);
     setPreview(s.data.equipped ?? []);
     setPlayerId(s.data.player_id);
+    const owner = data.players.find((p) => p.id === s.data.player_id);
+    const appearance = appearanceOf(
+      s.data.appearance ?? {
+        face: owner && characterFor(owner) ? "real" : "custom",
+      },
+    );
+    setLook(appearance);
+    setSavedLook(appearance);
     setBalance(c.data?.wallet?.balance ?? 100);
   }
   useEffect(() => {
@@ -125,6 +158,7 @@ export function Shop({
   async function action(action: string, payload: object) {
     if (lock.current) return;
     const before = [...preview];
+    const beforeLook = look;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -149,10 +183,12 @@ export function Shop({
       retry.current = null;
       await refresh();
       await refreshCoins();
-      if (action === "buy")
+      if (action === "buy") {
+        setLook(beforeLook);
         setPreview(() =>
           tryCosmetic(before, (payload as { item_id: string }).item_id),
         );
+      }
       setBuy(null);
       setNotice(
         action === "buy"
@@ -167,13 +203,18 @@ export function Shop({
     }
   }
   const dirty =
-    preview.slice().sort().join() !== equipped.slice().sort().join();
+    preview.slice().sort().join() !== equipped.slice().sort().join() ||
+    JSON.stringify(look) !== JSON.stringify(savedLook);
   const missing = preview.filter((id) => !owned.includes(id));
-  const visible = catalog.filter(
-    (c) =>
-      (filter === "all" || c.slot === filter) &&
-      (collection ? owned.includes(c.id) : c.enabled !== false),
-  );
+  const visible = catalog
+    .filter(
+      (c) =>
+        (filter === "all" || c.slot === filter) &&
+        (collection
+          ? owned.includes(c.id)
+          : c.enabled !== false || c.reward_only),
+    )
+    .sort((a, b) => Number(!!a.reward_only) - Number(!!b.reward_only));
   const weekly = catalog.filter(
     (c) =>
       c.enabled !== false &&
@@ -192,6 +233,10 @@ export function Shop({
     setPreview((p) =>
       p.includes(id) ? p.filter((i) => i !== id) : tryCosmetic(p, id),
     );
+    if (COSMETICS.find((c) => c.id === id)?.slot === "celebration") {
+      setMood("goal");
+      setPoseKey((n) => n + 1);
+    }
   }
   return (
     <div className="wardrobe">
@@ -249,6 +294,8 @@ export function Shop({
                   player={player}
                   items={preview}
                   mood={mood}
+                  rotation={rotation}
+                  interactive
                 />
               )}
             </div>
@@ -258,7 +305,7 @@ export function Shop({
               <h2>{player?.name ?? "Tu personaje"}</h2>
               <small>
                 {preview.length
-                  ? `${preview.length} de 4 espacios`
+                  ? `${preview.length} de ${slots.length} espacios`
                   : "El original. Siempre tuyo."}
               </small>
             </div>
@@ -290,7 +337,10 @@ export function Shop({
                 title="Volver a mi conjunto"
                 aria-label="Volver a mi conjunto"
                 disabled={busy || !dirty}
-                onClick={() => setPreview(equipped)}
+                onClick={() => {
+                  setPreview(equipped);
+                  setLook(savedLook);
+                }}
               >
                 <RotateCcw size={15} />
               </button>
@@ -317,7 +367,11 @@ export function Shop({
                     }
                   >
                     {c ? (
-                      <AccessoryArt items={[c.id]} viewBox={frames[c.id]} />
+                      frames[c.id] ? (
+                        <AccessoryArt items={[c.id]} viewBox={frames[c.id]} />
+                      ) : (
+                        <Icon size={19} />
+                      )
                     ) : (
                       <Icon size={19} />
                     )}
@@ -336,7 +390,9 @@ export function Shop({
               disabled={
                 busy || missing.length > 0 || !playerId || demo || !dirty
               }
-              onClick={() => void action("equip", { items: preview })}
+              onClick={() =>
+                void action("equip", { items: preview, appearance: look })
+              }
             >
               {busy ? (
                 "Guardando…"
@@ -377,6 +433,31 @@ export function Shop({
               <small>/{catalog.length} tuyos</small>
             </span>
           </div>
+          <AppearanceEditor
+            value={look}
+            onChange={setLook}
+            player={originalPlayer}
+            busy={busy}
+            onRotate={(delta) =>
+              setRotation((r) =>
+                look.face === "real"
+                  ? Math.max(-0.35, Math.min(0.35, r + delta))
+                  : r + delta,
+              )
+            }
+          />
+          <section className="wardrobe-vip">
+            <span className="wardrobe-kicker">
+              <Crown size={15} /> EL PRIVILEGIO DE GANAR
+            </span>
+            <h3>Se gana. No se compra.</h3>
+            <p>
+              Coronas de oro, plata y bronce para el podio de la liga anterior;
+              botas de oro para la Bota de Oro y una insignia Guante de Oro para
+              el mejor defensa. Si te corresponde un premio, lo tendrás en tu
+              colección durante la temporada vigente. Ponértelo es opcional.
+            </p>
+          </section>
           {weekly.length > 0 && (
             <div className="wardrobe-weekly">
               <span>
@@ -450,6 +531,7 @@ export function Shop({
                 <article
                   key={c.id}
                   data-item={c.id}
+                  data-reward={!!c.reward_only}
                   className={`shop-item ${special ? "signature" : ""} ${trying ? "trying" : ""}`}
                 >
                   <div className="shop-item-art">
@@ -466,7 +548,21 @@ export function Shop({
                           : "ESENCIAL"}
                     </span>
                     <div className="wardrobe-item-halo" />
-                    <AccessoryArt items={[c.id]} viewBox={frames[c.id]} />
+                    {frames[c.id] ? (
+                      <AccessoryArt items={[c.id]} viewBox={frames[c.id]} />
+                    ) : (
+                      player && (
+                        <div className="wardrobe-item-art-model">
+                          <CharacterOutfit
+                            player={player}
+                            items={tryCosmetic(preview, c.id)}
+                            focus={c.slot}
+                            mood={c.slot === "celebration" ? "goal" : "idle"}
+                            animate={c.slot === "celebration"}
+                          />
+                        </div>
+                      )
+                    )}
                     {trying && (
                       <span className="wardrobe-trying">
                         <Check size={12} /> En el probador
@@ -475,7 +571,8 @@ export function Shop({
                   </div>
                   <div className="shop-item-body">
                     <span className="wardrobe-item-type">
-                      {slots.find((s) => s.id === c.slot)?.label} · Permanente
+                      {slots.find((s) => s.id === c.slot)?.label} ·{" "}
+                      {c.reward_only ? "VIP · Esta temporada" : "Permanente"}
                     </span>
                     <h3>{c.name}</h3>
                     <p>
@@ -487,6 +584,8 @@ export function Shop({
                         <span className="shop-owned">
                           <Check size={15} /> En tu inventario
                         </span>
+                      ) : c.reward_only ? (
+                        <span className="shop-owned">Premio de temporada</span>
                       ) : (
                         <strong>
                           <Coins size={16} />
@@ -507,6 +606,8 @@ export function Shop({
                         <span className="wardrobe-owned-mark">
                           <ShieldCheck size={17} /> Tuyo
                         </span>
+                      ) : c.reward_only ? (
+                        <span className="wardrobe-owned-mark">Exclusivo</span>
                       ) : (
                         <button
                           className="primary"
@@ -517,11 +618,14 @@ export function Shop({
                         </button>
                       )}
                     </div>
-                    {!mine && balance !== null && balance < c.cost && (
-                      <small className="wardrobe-shortfall">
-                        Te faltan {c.cost - balance} coins
-                      </small>
-                    )}
+                    {!mine &&
+                      !c.reward_only &&
+                      balance !== null &&
+                      balance < c.cost && (
+                        <small className="wardrobe-shortfall">
+                          Te faltan {c.cost - balance} coins
+                        </small>
+                      )}
                   </div>
                 </article>
               );
@@ -553,8 +657,9 @@ export function Shop({
             </summary>
             <p>
               Los accesorios se compran una sola vez y no caducan. Puedes
-              combinar una pieza de cabeza, una de cara, un efecto y una base.
-              No modifican el MMR.
+              combinar una pieza por categoría y elegir una celebración de gol.
+              Los premios VIP son opcionales y duran la temporada posterior al
+              premio. No modifican el MMR.
             </p>
             <p>
               Comprar no reduce tu puntuación para «Ludópata»: se suman las
@@ -607,7 +712,17 @@ export function Shop({
           }}
         >
           <div className="wardrobe-confirm-art" data-item={item.id}>
-            <AccessoryArt items={[item.id]} viewBox={frames[item.id]} />
+            {frames[item.id] ? (
+              <AccessoryArt items={[item.id]} viewBox={frames[item.id]} />
+            ) : (
+              player && (
+                <CharacterOutfit
+                  player={player}
+                  items={tryCosmetic(preview, item.id)}
+                  mood={item.slot === "celebration" ? "goal" : "idle"}
+                />
+              )
+            )}
           </div>
           <p className="wardrobe-confirm-description">
             Una pieza para tu colección. Tuya en esta temporada y en las

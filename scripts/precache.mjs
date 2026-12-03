@@ -12,11 +12,19 @@ manifest.icons = manifest.icons.map((icon) => ({
 }));
 await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
 const assets = await readdir(new URL("../dist/assets/", import.meta.url));
+const avatars = await readdir(new URL("../dist/avatars/", import.meta.url));
+const avatarHashes = await Promise.all(
+  avatars.map(async (f) =>
+    createHash("sha256")
+      .update(await readFile(new URL("../dist/avatars/" + f, import.meta.url)))
+      .digest("hex"),
+  ),
+);
 const fonts = (
   await readdir(new URL("../dist/fonts/", import.meta.url))
 ).filter((f) => f.endsWith(".woff2"));
 const version = createHash("sha256")
-  .update(base + assets.join("|"))
+  .update(base + assets.join("|") + avatarHashes.join("|"))
   .digest("hex")
   .slice(0, 12);
 const files = [
@@ -24,6 +32,7 @@ const files = [
   "/icon.svg",
   "/manifest.webmanifest",
   ...assets.map((f) => `/assets/${f}`),
+  ...avatars.map((f) => `/avatars/${f}`),
   ...fonts.map((f) => `/fonts/${f}`),
   "/brand/liga-cordoba-logo.svg",
   "/visuals/foosball-table.png",

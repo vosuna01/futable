@@ -27,6 +27,7 @@ async function setup(page: Page, retiredOwned = false) {
     balance = 100;
   const owned: string[] = retiredOwned ? ["glasses"] : [];
   let equipped: string[] = retiredOwned ? ["glasses"] : [];
+  let appearance: import("../../src/domain/appearance").Appearance | undefined;
   const wallet = {
     id: "wallet",
     player_id: data.players[0].id,
@@ -119,9 +120,11 @@ async function setup(page: Page, retiredOwned = false) {
           catalog: COSMETICS.map((c) => ({
             ...c,
             enabled: !retiredOwned || c.id !== "glasses",
+            reward_only: c.id.startsWith("vip-"),
           })),
           owned,
           equipped,
+          appearance,
         };
       else if (endpoint === "shop_command") {
         const { p_action, p_input } = req.postDataJSON();
@@ -133,6 +136,10 @@ async function setup(page: Page, retiredOwned = false) {
         } else {
           equipped = p_input.items;
           data.loadouts = { [data.players[0].id]: equipped };
+          if (p_input.appearance) {
+            appearance = p_input.appearance;
+            data.appearances = { [data.players[0].id]: appearance! };
+          }
         }
       } else throw Error("Unexpected backend request: " + req.url());
       await route.fulfill({
@@ -197,9 +204,11 @@ test("wardrobe filters, collection and slots keep a coherent preview", async ({
     "Tu colección empieza aquí",
   );
   await page.getByRole("button", { name: /Explorar la tienda/ }).click();
-  await expect(page.locator(".shop-item")).toHaveCount(9);
+  await expect(page.locator(".shop-item")).toHaveCount(COSMETICS.length);
   await page.getByRole("button", { name: "Cabeza", exact: true }).click();
-  await expect(page.locator(".shop-item")).toHaveCount(2);
+  await expect(page.locator(".shop-item")).toHaveCount(
+    COSMETICS.filter((c) => c.slot === "head").length,
+  );
   await page
     .locator(".shop-item")
     .filter({ hasText: "Gorra ABLE" })
@@ -355,4 +364,149 @@ test("buys a weekly novelty only with a renderer that supports it", async ({
   expect(state.balance()).toBe(35);
   await page.getByRole("button", { name: "Guardar conjunto" }).click();
   await expect(page.getByRole("status")).toContainText("Conjunto guardado");
+});
+
+test("edits a free modular character and restores the appearance after reload", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Saltar", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Club", exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Vestuario · Personalizar/ }).click();
+  const editor = page.getByRole("region", { name: "Editor de personaje" });
+  await editor
+    .getByRole("button", { name: "Crear mi rostro", exact: true })
+    .click();
+  await editor.getByRole("button", { name: "Pelo", exact: true }).click();
+  await editor.getByRole("button", { name: "Recogido", exact: true }).click();
+  await editor
+    .getByRole("button", { name: "Color de pelo 4", exact: true })
+    .click();
+  await editor.getByRole("button", { name: "Equipación", exact: true }).click();
+  await editor.getByRole("button", { name: "Camiseta 4", exact: true }).click();
+  await editor.getByLabel("Tu dorsal").fill("7");
+  await page
+    .getByRole("button", { name: "Guardar conjunto", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Conjunto guardado");
+  expect(state.balance()).toBe(100);
+  expect(state.data.appearances?.[state.data.players[0].id]).toMatchObject({
+    face: "custom",
+    hair: "curls",
+    hairColor: "#d6b36a",
+    shirt: "#a32944",
+    number: 7,
+  });
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Club", exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Vestuario · Personalizar/ }).click();
+  await editor.getByRole("button", { name: "Pelo", exact: true }).click();
+  await expect(
+    editor.getByRole("button", { name: "Recogido", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.locator(".shop-character .modular-character canvas"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Conjunto guardado", exact: true }),
+  ).toBeDisabled();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("purchases and equips a goal celebration while VIP rewards cannot be bought", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Saltar", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Club", exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Vestuario · Personalizar/ }).click();
+  const vip = page.locator('.shop-item[data-item="vip-boots"]');
+  await expect(vip).toContainText("Premio de temporada");
+  await expect(
+    vip.getByRole("button", { name: "Comprar", exact: true }),
+  ).toHaveCount(0);
+  const piece = page.locator('.shop-item[data-item="celebration-salute"]');
+  await piece.getByRole("button", { name: "Probar", exact: true }).click();
+  await expect(
+    page
+      .locator(".wardrobe-poses")
+      .getByRole("button", { name: "Gol", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("button", { name: "Guardar conjunto", exact: true }),
+  ).toBeDisabled();
+  await piece.getByRole("button", { name: "Comprar", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Confirmar compra · 60 coins" })
+    .click();
+  await expect(piece).toContainText("En tu inventario");
+  await page
+    .getByRole("button", { name: "Guardar conjunto", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Conjunto guardado");
+  expect(state.balance()).toBe(40);
+  expect(state.data.loadouts?.[state.data.players[0].id]).toContain(
+    "celebration-salute",
+  );
+});
+
+test("keeps the equipped modular appearance visible without WebGL", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...args: any[]
+    ) {
+      if (
+        type === "webgl2" ||
+        type === "webgl" ||
+        type === "experimental-webgl"
+      )
+        return null;
+      return (original as any).call(this, type, ...args);
+    } as any;
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Saltar", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Club", exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Vestuario · Personalizar/ }).click();
+  await expect(page.locator(".shop-character .flat-character")).toBeVisible();
+  const editor = page.getByRole("region", { name: "Editor de personaje" });
+  await editor.getByRole("button", { name: "Equipación", exact: true }).click();
+  await editor.getByRole("button", { name: "Camiseta 4", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Guardar conjunto", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Conjunto guardado");
+  await expect(
+    page
+      .locator('.shop-character .flat-character path[fill="#a32944"]')
+      .first(),
+  ).toBeVisible();
 });

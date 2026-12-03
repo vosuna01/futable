@@ -4,6 +4,7 @@ import type { goalCelebration } from "../domain/goal-celebration";
 import { teamNames } from "../domain/teams";
 import { CharacterOutfit } from "./CharacterOutfit";
 import { Avatar } from "./ui";
+import { COSMETICS } from "../domain/cosmetics";
 import "./goal-celebration.css";
 export function GoalCelebration({
   celebration,
@@ -17,9 +18,13 @@ export function GoalCelebration({
   items?: string[];
 }) {
   const { team, level, title, streak, duration, scorerGoals } = celebration;
+  const style = COSMETICS.find(
+    (c) => c.slot === "celebration" && items.includes(c.id),
+  );
   return (
     <div
       className={`tablet-cheer goal-celebration ${team} lvl-${level}`}
+      data-celebration={style?.id ?? "classic"}
       style={{ "--cheer-duration": `${duration}ms` } as CSSProperties}
       role="status"
       aria-live="polite"
@@ -63,6 +68,7 @@ export function GoalCelebration({
             {player?.name || `Gol del ${teamNames[team]}`}
           </span>
           <span className="goal-detail">
+            {style && <small className="goal-style-tag">{style.name} · </small>}
             {scorerGoals > 1
               ? `${scorerGoals} goles en esta partida`
               : "La pista tiene protagonista"}

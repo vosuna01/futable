@@ -72,7 +72,14 @@ export function useLeague() {
       });
       if (error) throw error;
       if (request === seq.current) {
-        setData(data as Snapshot);
+        const snapshot = data as Snapshot;
+        setData({
+          ...snapshot,
+          players: snapshot.players.map((p) => ({
+            ...p,
+            appearance: snapshot.appearances?.[p.id] ?? p.appearance,
+          })),
+        });
         setSynced(new Date());
         setError("");
       }

@@ -1,4 +1,14 @@
-export type CosmeticSlot = "head" | "face" | "effect" | "base";
+import { MODULAR_COSMETICS } from "./appearance";
+export type CosmeticSlot =
+  | "head"
+  | "face"
+  | "effect"
+  | "base"
+  | "shirt"
+  | "shorts"
+  | "boots"
+  | "hands"
+  | "celebration";
 export const WEEKLY_COLLECTION = {
   key: "2026-12-02-cordoba",
   title: "La pista Córdoba",
@@ -6,6 +16,7 @@ export const WEEKLY_COLLECTION = {
   items: ["visor-cordoba", "orbit-cordoba", "base-cordoba"],
 } as const;
 export const COSMETICS = [
+  ...MODULAR_COSMETICS,
   {
     id: "visor-cordoba",
     name: "Visor Córdoba",

@@ -23,7 +23,6 @@ import type { Penalty } from "../domain/mmr-penalty";
 import { mmrStandings } from "../domain/mmr-standings";
 import { rankablePlayers } from "../domain/standings-players";
 import "../mmr.css";
-import { characterFor } from "../domain/characters";
 import { CharacterOutfit } from "./CharacterOutfit";
 export function Players({
   players,
@@ -83,16 +82,14 @@ export function Players({
           <ArrowLeft size={16} /> Todos los jugadores
         </button>
         <div className="profile-heading">
-          {characterFor(player) ? (
+          {
             <span className="profile-character">
               <CharacterOutfit
                 player={player}
                 items={loadouts[player.id] ?? []}
               />
             </span>
-          ) : (
-            <Avatar player={player} size="large" />
-          )}
+          }
           <div>
             <span className="eyebrow">
               {s.qualified ? "JUGADOR CLASIFICADO" : "EN CLASIFICACIÓN"}

@@ -147,6 +147,10 @@ summary:focus-visible {
   font-size: 10px;
   margin-bottom: 0;
 }
+.modal:has(.player-options) .match-submit {
+  position: relative;
+  bottom: auto;
+}
 .live-session-tools {
   display: flex;
   align-items: center;

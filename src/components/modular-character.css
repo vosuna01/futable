@@ -1,0 +1,427 @@
+.modular-character {
+  display: inline-flex;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+}
+.modular-character canvas {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 12px #21193c20);
+}
+.model-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: #7f9d94;
+  text-align: center;
+  pointer-events: none;
+}
+.modular-character:has(canvas[data-rendered="true"]) .model-loading {
+  display: none;
+}
+.wardrobe-confirm-art {
+  height: 180px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.wardrobe-confirm-art > .character-outfit {
+  display: block;
+  height: 180px;
+  width: 100%;
+  max-height: 180px;
+}
+.wardrobe-item-art-model {
+  overflow: hidden;
+  pointer-events: none;
+}
+.wardrobe-layout {
+  grid-template-columns: minmax(310px, 40%) minmax(0, 1fr);
+  gap: 24px;
+}
+.wardrobe-stage {
+  min-height: 570px;
+}
+.wardrobe-stage .shop-character {
+  height: 390px;
+  width: 210px;
+  margin: -12px auto 0;
+}
+.wardrobe-stage-word {
+  opacity: 0.035;
+}
+.wardrobe-slots {
+  display: flex !important;
+  overflow-x: auto;
+  padding: 2px 2px 10px;
+  gap: 8px;
+}
+.wardrobe-slots > button {
+  flex: 0 0 64px;
+  height: 68px;
+}
+.wardrobe-catalog-header {
+  margin-bottom: 20px;
+}
+.avatar-editor-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 100px;
+  justify-content: center;
+}
+.avatar-editor-badge {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .wardrobe-fitting {
+    display: block;
+    max-height: none;
+    overflow: visible;
+    position: relative;
+    top: auto;
+    border-radius: 20px;
+  }
+  .wardrobe-stage {
+    height: 340px;
+    min-height: 340px;
+    border-radius: 20px 20px 0 0;
+  }
+  .wardrobe-stage .shop-character {
+    height: 270px;
+    width: 145px;
+    margin: -30px auto -8px;
+  }
+  .wardrobe-stage-top {
+    padding: 12px;
+  }
+  .wardrobe-stage-top > span {
+    display: flex;
+    font-size: 8px;
+  }
+  .wardrobe-stage-top button {
+    width: 32px;
+    height: 32px;
+  }
+  .wardrobe-stage-word {
+    font-size: 75px;
+  }
+  .wardrobe-pedestal {
+    display: none;
+  }
+  .wardrobe-identity {
+    position: absolute;
+    left: 18px;
+    bottom: 20px;
+    margin: 0;
+    text-align: left;
+  }
+  .wardrobe .wardrobe-identity h2 {
+    font-size: 21px;
+  }
+  .wardrobe-identity > span {
+    display: block;
+    font-size: 8px;
+  }
+  .wardrobe-poses {
+    position: absolute;
+    right: 12px;
+    bottom: 18px;
+    display: flex;
+    gap: 5px;
+    margin: 0;
+  }
+  .wardrobe-poses button {
+    font-size: 9px;
+    min-height: 34px;
+    padding: 7px 9px;
+  }
+  .wardrobe-poses button:first-child {
+    display: block;
+  }
+  .wardrobe-outfit {
+    padding: 14px;
+  }
+  .wardrobe-outfit-top > span {
+    font-size: 10px;
+  }
+  .wardrobe-slots {
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+  .wardrobe-slots > button {
+    height: 58px;
+    flex-basis: 60px;
+  }
+  .wardrobe-slots small {
+    font-size: 8px;
+  }
+  .wardrobe .wardrobe-save {
+    min-height: 44px;
+    font-size: 12px;
+  }
+  .wardrobe-preview-note {
+    font-size: 10px;
+  }
+  .avatar-editor-tabs button {
+    min-width: 0;
+    flex: 1;
+    padding: 12px 8px;
+    font-size: 12px;
+  }
+  .avatar-editor-tabs {
+    gap: 6px;
+  }
+  .avatar-editor-badge {
+    font-size: 8px;
+    padding: 7px 8px;
+  }
+  .wardrobe-catalog-header h2 {
+    font-size: 21px;
+  }
+}
+.avatar-editor {
+  padding: 24px;
+  border: 1px solid #dfe5df;
+  border-radius: 20px;
+  background: #fff;
+  margin-bottom: 24px;
+}
+.avatar-editor-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.avatar-editor h3 {
+  margin: 4px 0;
+  font-size: 26px;
+  letter-spacing: -0.8px;
+  color: #21193c;
+}
+.avatar-editor p {
+  color: #61706c;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.avatar-editor-kicker {
+  font:
+    600 10px "JetBrains Mono",
+    monospace;
+  letter-spacing: 1.5px;
+  color: #127b76;
+}
+.avatar-editor-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  border-bottom: 1px solid #e3e7e2;
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+}
+.avatar-editor-tabs button,
+.avatar-option {
+  border: 1px solid #dfe5df;
+  border-radius: 10px;
+  min-height: 44px;
+  background: #f8faf7;
+  padding: 10px 14px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 750;
+  color: #35433e;
+}
+.avatar-editor button[aria-pressed="true"] {
+  border-color: #127b76;
+  background: #e6f4ee;
+  color: #116e69;
+  box-shadow: inset 0 0 0 1px #127b76;
+}
+.avatar-editor-options {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.avatar-editor label,
+.avatar-editor legend {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  color: #21193c;
+  margin-bottom: 10px;
+}
+.avatar-editor fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 22px;
+}
+.avatar-editor .avatar-swatch {
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  border: 3px solid white;
+  outline: 1px solid #d4dcd7;
+  min-height: 37px;
+  box-shadow: inset 0 0 0 1px #0001;
+}
+.avatar-editor .avatar-swatch[aria-pressed="true"] {
+  outline: 2px solid #127b76;
+  border-color: white;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.avatar-editor-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #e4e9e2;
+  padding-top: 16px;
+  gap: 12px;
+}
+.avatar-editor-footer span {
+  font-size: 11px;
+  color: #66736c;
+  max-width: 230px;
+}
+.avatar-editor input[type="number"] {
+  width: 90px;
+  padding: 12px;
+  border: 1px solid #ced8d0;
+  border-radius: 10px;
+  background: #f8faf7;
+  color: #21193c;
+}
+.avatar-editor-rotate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.avatar-editor-rotate button {
+  border: 1px solid #dfe5df;
+  background: white;
+  border-radius: 8px;
+  padding: 8px;
+  color: #127b76;
+}
+.avatar-editor-badge {
+  background: #e8f4ec;
+  color: #127b76;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 7px 10px;
+  border-radius: 6px;
+}
+.wardrobe-vip {
+  background: linear-gradient(120deg, #fcf8ed, #f2f1e9);
+  border: 1px solid #e3d8ba;
+  padding: 22px;
+  border-radius: 18px;
+  margin: 20px 0;
+}
+.wardrobe-vip h3 {
+  font-size: 20px;
+  color: #21193c;
+  margin: 8px 0;
+}
+.wardrobe-vip p {
+  font-size: 12px;
+  color: #76664a;
+  line-height: 1.6;
+}
+.wardrobe-slots {
+  grid-template-columns: repeat(4, 1fr) !important;
+}
+.wardrobe-filters {
+  flex-wrap: wrap;
+}
+.shop-item[data-reward="true"] .shop-item-art {
+  background: radial-gradient(ellipse at 50% 70%, #ffe8a6, #f7f2e7);
+}
+.wardrobe-item-art-model {
+  height: 180px;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+.wardrobe-item-art-model .modular-character {
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 600px) {
+  .avatar-editor {
+    padding: 18px;
+  }
+  .avatar-editor h3 {
+    font-size: 23px;
+  }
+  .avatar-editor-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .avatar-editor-footer button {
+    width: 100%;
+  }
+  .avatar-editor-options {
+    gap: 6px;
+  }
+  .avatar-option {
+    padding: 9px 11px;
+  }
+  .wardrobe-item-art-model {
+    height: 155px;
+  }
+}
+
+.flat-character[data-animate="true"][data-mood="goal"] {
+  transform-origin: 50% 60%;
+  animation: flat-goal 1.5s ease both;
+}
+.flat-character[data-animate="true"][data-mood="goal"][data-celebration="celebration-salute"] {
+  animation: flat-bow 1.6s ease both;
+}
+.flat-character[data-animate="true"][data-mood="goal"][data-celebration="celebration-spin"] {
+  animation: flat-spin 1.6s ease both;
+}
+@keyframes flat-goal {
+  0%,
+  50%,
+  100% {
+    transform: translateY(0);
+  }
+  25%,
+  75% {
+    transform: translateY(-5%);
+  }
+}
+@keyframes flat-bow {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes flat-spin {
+  from {
+    transform: perspective(900px) rotateX(0);
+  }
+  to {
+    transform: perspective(900px) rotateX(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flat-character {
+    animation: none !important;
+  }
+}

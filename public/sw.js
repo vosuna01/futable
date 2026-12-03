@@ -38,6 +38,7 @@ self.addEventListener("fetch", (event) => {
       pathname === "/icon.svg" ||
       pathname === "/manifest.webmanifest" ||
       pathname.startsWith("/assets/") ||
+      pathname.startsWith("/avatars/") ||
       pathname.startsWith("/fonts/") ||
       pathname.startsWith("/brand/") ||
       pathname.startsWith("/visuals/") ||

@@ -1,5 +1,5 @@
 import { COSMETICS } from "../domain/cosmetics";
-import { useId, useRef, useCallback } from "react";
+import { useId, useRef, useCallback, lazy, Suspense } from "react";
 import type { Player } from "../domain/types";
 import { PlayerCharacter } from "./PlayerCharacter";
 import {
@@ -252,7 +252,25 @@ export function AccessoryArt({
     </Root>
   );
 }
-export function CharacterOutfit({
+const ModularCharacter = lazy(() => import("./ModularCharacter"));
+export function CharacterOutfit(props: {
+  player: Player;
+  items?: string[];
+  mood?: CharacterMood;
+  animate?: boolean;
+  rotation?: number;
+  interactive?: boolean;
+  focus?: string;
+}) {
+  return (
+    <span className="character-outfit" data-mood={props.mood ?? "idle"}>
+      <Suspense fallback={<LegacyCharacterOutfit {...props} />}>
+        <ModularCharacter {...props} />
+      </Suspense>
+    </span>
+  );
+}
+function LegacyCharacterOutfit({
   player,
   items = [],
   mood = "idle",

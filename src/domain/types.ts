@@ -3,6 +3,7 @@ export type Team = "blue" | "red";
 /** `scoreboard` is the wall tablet's account: it runs the live court, nothing else. */
 export type Role = "admin" | "player" | "scoreboard";
 export interface Player {
+  appearance?: import("./appearance").Appearance;
   account_id?: string | null;
   id: string;
   league_id: string;
@@ -90,6 +91,7 @@ export interface Audit {
   after_data: unknown;
 }
 export interface Snapshot {
+  appearances?: Record<string, import("./appearance").Appearance>;
   loadouts?: Record<string, string[]>;
   league: { id: string; name: string; competitions_enabled?: boolean };
   players: Player[];
