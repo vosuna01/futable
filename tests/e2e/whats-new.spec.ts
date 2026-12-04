@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { WHATS_NEW } from "../../src/whats-new";
 
 test("tras actualizar enseña las novedades una sola vez", async ({ page }) => {
   // Simula volver de pulsar «Actualizar aplicación».
@@ -12,7 +13,8 @@ test("tras actualizar enseña las novedades una sola vez", async ({ page }) => {
   await page.getByRole("button", { name: "Explorar demostración" }).click();
   const dialog = page.getByRole("dialog", { name: "Novedades de FutABLE" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText("Mi sesión actual")).toBeVisible();
+  // El texto cambia en cada parche: se comprueba el primer punto publicado.
+  await expect(dialog.getByText(WHATS_NEW.items[0].title)).toBeVisible();
   await dialog.getByRole("button", { name: "¡Entendido!" }).click();
   await expect(dialog).toBeHidden();
   await page.reload();

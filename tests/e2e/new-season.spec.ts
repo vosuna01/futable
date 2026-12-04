@@ -178,10 +178,20 @@ test("first opening shows recap, explains reset and remembers dismissal", async 
   await expect(dialog).not.toBeVisible();
   expect(state.seen()).toBe(true);
   await page.reload();
-  await expect(
-    page.getByRole("button", { name: /Ver cierre e intro/ }),
-  ).toBeVisible();
   await expect(dialog).not.toBeVisible();
+  // Volver a verlo ya no se ofrece arriba del todo, sino en su temporada.
+  await page
+    .getByRole("button", { name: "Club", exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Temporadas", exact: true }).click();
+  await expect(
+    page
+      .locator(".club-seasons li")
+      .filter({ hasText: state.data.seasons[1].name })
+      .getByRole("button", { name: /Ver cierre e intro/ }),
+  ).toBeVisible();
 });
 
 test("wardrobe filters, collection and slots keep a coherent preview", async ({
