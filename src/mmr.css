@@ -15,7 +15,7 @@
 }
 .mmr-row {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto auto;
+  grid-template-columns: 32px minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 14px;
   padding: 14px 18px;
@@ -241,4 +241,44 @@
 }
 .result-team .mmr-delta {
   margin-left: 4px;
+}
+
+/* Los goles, columna propia y con peso: son lo segundo que se mira. */
+.mmr-goals {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 48px;
+  line-height: 1.1;
+}
+.mmr-goals strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #b0742a;
+}
+.mmr-goals small {
+  margin-top: 2px;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted, #6b7080);
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .mmr-row {
+    grid-template-columns: 26px minmax(0, 1fr) auto auto auto;
+    gap: 8px;
+  }
+  .mmr-goals {
+    min-width: 36px;
+  }
+  .mmr-goals strong {
+    font-size: 17px;
+  }
+  .mmr-pct {
+    min-width: 46px;
+  }
 }

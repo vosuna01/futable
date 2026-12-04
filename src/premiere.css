@@ -785,13 +785,6 @@
 .premiere-controls .premiere-audio {
   margin-left: 13px;
 }
-.premiere-replay {
-  font-size: 11px;
-  margin: 0 0 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
 @keyframes cinema-scene-in {
   from {
     opacity: 0;

@@ -279,9 +279,15 @@ export function Players({
       </>
     );
   }
-  const rows = ranking(players, matches, rules).filter((s) =>
-    matchesSearch(s.player.name, query),
-  );
+  // La plantilla se ordena por MMR, como el resto de la app.
+  const order = new Map(standings.map((r, i) => [r.player.id, i]));
+  const rows = ranking(players, matches, rules)
+    .filter((s) => matchesSearch(s.player.name, query))
+    .sort(
+      (a, b) =>
+        (order.get(a.player.id) ?? Infinity) -
+        (order.get(b.player.id) ?? Infinity),
+    );
   return (
     <>
       <div className="page-intro">

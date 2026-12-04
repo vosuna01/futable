@@ -23,14 +23,30 @@ export function RankTable({
   compact = false,
   positions,
   minimumDays,
+  mmrOf,
+  top,
+  noteOf,
 }: {
   rows: Stats[];
   onPlayer: (id: string) => void;
   compact?: boolean;
   positions?: Map<string, number>;
   minimumDays?: number;
+  /** Con él la tabla ordena por MMR y enseña el MMR en vez del %. */
+  mmrOf?: Map<string, number>;
+  /** Recorta tras ordenar, para que el corte respete el orden real. */
+  top?: number;
+  /** Apunte bajo el nombre, como la penalización por regularidad. */
+  noteOf?: Map<string, string>;
 }) {
   if (!rows.length) return <Empty />;
+  if (mmrOf)
+    rows = [...rows].sort(
+      (a, b) =>
+        (mmrOf.get(b.player.id) ?? -Infinity) -
+        (mmrOf.get(a.player.id) ?? -Infinity),
+    );
+  if (top) rows = rows.slice(0, top);
   const qualified = rows.filter((r) => r.qualified),
     provisional = rows.filter((r) => !r.qualified);
   const render = (items: Stats[], provisional = false) => (
@@ -40,10 +56,11 @@ export function RankTable({
           <tr>
             <th>#</th>
             <th>JUGADOR</th>
+            {mmrOf && <th className="mmr-column">MMR</th>}
             <th>V / PJ</th>
-            <th className="goals-column">GOLES</th>
             <th>% REAL</th>
-            {!compact && <th>RACHA</th>}
+            <th className="goals-column">GOLES</th>
+            {!compact && <th className="streak-column">RACHA</th>}
           </tr>
         </thead>
         <tbody>
@@ -75,28 +92,37 @@ export function RankTable({
                     <Avatar player={s.player} size="small" />
                     <span>
                       {s.player.name}
-                      {!provisional && i === 0 && (
-                        <small>PRIMER CLASIFICADO</small>
+                      {noteOf?.get(s.player.id) ? (
+                        <small>{noteOf.get(s.player.id)}</small>
+                      ) : (
+                        !provisional &&
+                        i === 0 && <small>PRIMER CLASIFICADO</small>
                       )}
                     </span>
                   </button>
                 </td>
+                {mmrOf && (
+                  <td className="mmr-column">
+                    <strong className="mmr-cell">
+                      {mmrOf.get(s.player.id)?.toFixed(0) ?? "—"}
+                    </strong>
+                  </td>
+                )}
                 <td>
                   <strong>{s.wins}</strong>
                   <span className="muted"> / {s.games}</span>
                 </td>
-                <td className="goals-column">
-                  <strong>{s.goals}</strong>
-                </td>
                 <td>
-                  <strong className="adjusted">{pct(s.raw)}</strong>
-                  <small className="inline-raw">⚽ {s.goals}</small>
+                  <span className="adjusted">{pct(s.raw)}</span>
                   <div className="mini-bar">
                     <i style={{ width: `${s.raw}%` }} />
                   </div>
                 </td>
+                <td className="goals-column">
+                  <strong>{s.goals}</strong>
+                </td>
                 {!compact && (
-                  <td>
+                  <td className="streak-column">
                     <span className={s.streak >= 3 ? "streak hot" : "streak"}>
                       <Flame size={14} />
                       {s.streak}
@@ -153,7 +179,7 @@ export function Rankings({
   const [chosen, setTab] = useState<string | null>(null),
     [sort, setSort] = useState("raw"),
     [query, setQuery] = useState("");
-  const tab = chosen ?? (mmr ? MMR_TAB : "General");
+  const tab = chosen ?? (mmr ? MMR_TAB : "Defensas");
   // Keep scoreboard accounts and inactive players out of standings only.
   const players = rankablePlayers(allPlayers);
   const rankedIds = new Set(players.map((p) => p.id));
@@ -246,13 +272,12 @@ export function Rankings({
                 : (at + (e.key === "ArrowRight" ? 1 : -1) + buttons.length) %
                   buttons.length;
           e.preventDefault();
-          setTab(buttons[next].textContent ?? "General");
+          setTab(buttons[next].textContent ?? MMR_TAB);
           buttons[next].focus();
         }}
       >
         {[
           ...(mmr ? [MMR_TAB] : []),
-          "General",
           "Defensas",
           "Delanteros",
           "Completos",

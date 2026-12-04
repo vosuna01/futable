@@ -55,6 +55,24 @@ export interface Honours {
   published_at: string;
   awards: { title: string; players: { id: string; name: string }[] }[];
 }
+export interface CoinTicketLeg {
+  kind: "winner" | "score" | "scorer";
+  team?: Team | null;
+  player_id?: string | null;
+  line?: number | null;
+  win_goals?: number | null;
+  lose_goals?: number | null;
+  odds: number;
+}
+export interface CoinTicket {
+  id: string;
+  market_id: string;
+  stake: number;
+  odds: number;
+  returned: number;
+  created_at: string;
+  legs: CoinTicketLeg[];
+}
 export interface CoinsSnapshot {
   settings: CoinSettings | null;
   player_id: string | null;
@@ -64,6 +82,14 @@ export interface CoinsSnapshot {
   bets: CoinBet[];
   market: CoinMarket | null;
   honours: Honours[];
+  /** Boletos propios de la temporada, lo más reciente primero. */
+  tickets?: CoinTicket[];
+  /** Si ya se giró la ruleta hoy, en horario de Madrid. */
+  spun_today?: boolean;
+  /** Autoveto activo: ni apuestas ni ruleta hasta que lo levante un admin. */
+  excluded?: boolean;
+  /** Solo para administradores: quién tiene el autoveto puesto. */
+  excluded_players?: string[];
 }
 export const coinDefaults: CoinSettings = {
   enabled: true,

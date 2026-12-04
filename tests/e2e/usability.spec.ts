@@ -82,19 +82,19 @@ test("búsqueda sin tildes, resultados vacíos y navegación de rankings por tec
 }) => {
   await demo(page);
   await nav(page, /^(Rankings|Clasificaciones)$/);
-  // La clasificación principal es la de MMR; el buscador está en «General».
-  await page.getByRole("tab", { name: "General", exact: true }).click();
+  // MMR es la clasificación principal; el buscador vive en las de posición.
+  await page.getByRole("tab", { name: "Defensas", exact: true }).click();
   await page.getByLabel("Buscar en ranking").fill("ALVARO");
   await expect(page.locator(".ranking-table .player-name")).toHaveCount(1);
   await expect(page.locator(".ranking-table")).toContainText("Álvaro Martín");
   await page.getByLabel("Buscar en ranking").fill("NoExisteNadie");
   await page.getByRole("button", { name: "Borrar búsqueda" }).click();
-  await page.getByRole("tab", { name: "General", exact: true }).focus();
+  await page.getByRole("tab", { name: "MMR", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(
     page.getByRole("tab", { name: "Defensas", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
-  await nav(page, /^Jugadores$/);
+  // La plantilla cuelga de Clasificaciones, debajo de las tablas.
   await page.getByLabel("Buscar en plantilla").fill("adrian");
   await expect(page.locator(".players-grid>button")).toHaveCount(1);
   await page.locator(".players-grid>button").click();

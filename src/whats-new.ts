@@ -4,38 +4,38 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-11-25-sesion",
+  id: "2026-12-04-apuestas",
   title: "Novedades de FutABLE",
   items: [
     {
-      icon: "📊",
-      title: "Mi sesión actual",
-      text: "Botón en la partida en directo con tus partidas, victorias, derrotas, goles y el MMR que llevas ganado hoy, más la tabla del día.",
+      icon: "🎟️",
+      title: "Apuestas, en su pestaña",
+      text: "Ganador, marcador exacto y goles de un jugador. Puedes combinarlas y las cuotas se multiplican. Siguen siendo 25 coins por partida, repartidos como quieras.",
     },
     {
-      icon: "🕑",
-      title: "Tu última sesión",
-      text: "Al cerrar la sesión, el mismo resumen queda en Inicio hasta que empiece otra.",
+      icon: "🎲",
+      title: "Ruleta diaria",
+      text: "Un giro al día desde Apuestas, con coins de regalo.",
     },
     {
-      icon: "📈",
-      title: "MMR en tu ficha",
-      text: "El MMR de cada partida ya aparece también en tu perfil y en la última partida de Inicio, no solo en el historial.",
+      icon: "🛡️",
+      title: "Autoveto",
+      text: "Si quieres, te cierras las apuestas y la ruleta. Solo un administrador puede levantarlo.",
     },
     {
-      icon: "🧹",
-      title: "Pantallas más limpias",
-      text: "Menos texto de relleno en Inicio, Clasificaciones, Jugadores, Historial y el directo.",
+      icon: "🏅",
+      title: "El MMR manda",
+      text: "Fuera la clasificación por porcentaje: el MMR es la general y abre todas las tablas, con el mismo diseño en todas.",
     },
     {
-      icon: "🗂️",
-      title: "Categorías a la vista",
-      text: "En Clasificaciones ya no hay que deslizar: se ven todas de una.",
+      icon: "🗓️",
+      title: "Menos vueltas por la app",
+      text: "Las fichas de jugadores pasan debajo de Clasificaciones, la competición se integra en Inicio y el historial de temporadas vive en el Club, con el cierre e intro de cada una.",
     },
     {
-      icon: "✍️",
-      title: "Registrar a mano",
-      text: "Apuntar una partida suelta pasa a Administración. Lo normal sigue siendo el directo.",
+      icon: "🎽",
+      title: "Vestuario modular",
+      text: "Tu muñeco se monta por piezas, con retrato propio o cara genérica, celebraciones y premios del palmarés.",
     },
   ],
 } as const;

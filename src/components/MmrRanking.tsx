@@ -1,10 +1,10 @@
-import { FlaskConical, Info, Trophy } from "lucide-react";
-import { formatMmr, type MmrState } from "../domain/mmr";
+import { FlaskConical, Info } from "lucide-react";
+import type { MmrState } from "../domain/mmr";
 import { PENALTY_CONFIG, type Penalty } from "../domain/mmr-penalty";
 import { mmrStandings } from "../domain/mmr-standings";
 import { ranking } from "../domain/rankings";
 import type { Match, Player, Stats } from "../domain/types";
-import { Avatar, Empty, pct } from "./ui";
+import { RankTable } from "./Rankings";
 import "../mmr.css";
 
 /**
@@ -38,79 +38,38 @@ export function MmrRanking({
   const generalPos = new Map(
     general.filter((s) => s.qualified).map((s, i) => [s.player.id, i + 1]),
   );
+  const shownOf = new Map(rows.map((r) => [r.player.id, r.shown]));
+  const positions = new Map(rows.map((r) => [r.player.id, r.position]));
+  // Lo que el tablero antiguo escribía bajo el nombre.
+  const notes = new Map(
+    rows.flatMap(({ player, penalty }) => {
+      const parts = [
+        mmr.eligibility?.[player.id] === false ? "PROVISIONAL" : "",
+        penalty && penalty.penalty > 0
+          ? `−${penalty.penalty} POR REGULARIDAD`
+          : "",
+      ].filter(Boolean);
+      return parts.length ? [[player.id, parts.join(" · ")]] : [];
+    }),
+  );
+  // Las cifras de V/PJ, % y goles vienen del mismo cálculo que el MMR.
+  const ordered = rows.flatMap((r) => {
+    const s = stats.get(r.player.id);
+    return s ? [s] : [];
+  });
   return (
     <>
       <p className="ranking-summary mmr-mode">
         <FlaskConical size={15} />
         Modo {mmr.mode} · {mmr.reason}
       </p>
-      <div className="panel">
-        {!rows.length ? (
-          <Empty title="Todavía no hay MMR">
-            Aparecerá en cuanto haya partidas válidas.
-          </Empty>
-        ) : (
-          <ol className="mmr-board">
-            {rows.map(({ player, shown, penalty, position }) => {
-              const s = stats.get(player.id);
-              const i = position - 1;
-              return (
-                <li
-                  key={player.id}
-                  className={`mmr-row ${i === 0 ? "leader-row" : ""}`}
-                >
-                  <span
-                    className={`rank-number ${i >= 0 && i < 3 ? `medal-${i}` : ""}`}
-                    aria-label={
-                      position ? `Posición ${position}` : "Provisional"
-                    }
-                  >
-                    {i === 0 ? (
-                      <Trophy size={16} />
-                    ) : position ? (
-                      String(position).padStart(2, "0")
-                    ) : (
-                      "—"
-                    )}
-                  </span>
-                  <button
-                    className="player-name mmr-player"
-                    onClick={() => onPlayer(player.id)}
-                  >
-                    <Avatar player={player} size="small" />
-                    <span>
-                      <strong>{player.name}</strong>
-                      {s && (
-                        <small className="mmr-sub">
-                          {mmr.eligibility?.[player.id] === false
-                            ? "Provisional · "
-                            : ""}
-                          {s.wins} V / {s.games} PJ · {pct(s.raw)} · ⚽{" "}
-                          {s.goals}
-                          {penalty && penalty.penalty > 0 && (
-                            <span className="mmr-penalty">
-                              {" "}
-                              · −{penalty.penalty} por regularidad
-                            </span>
-                          )}
-                        </small>
-                      )}
-                    </span>
-                  </button>
-                  <PercentPlace
-                    stats={generalStats.get(player.id)}
-                    place={generalPos.get(player.id)}
-                    mmrPlace={position}
-                  />
-                  <div className="mmr-score">
-                    <strong className="mmr-value">{formatMmr(shown)}</strong>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </div>
+      <RankTable
+        rows={ordered}
+        onPlayer={onPlayer}
+        positions={positions}
+        mmrOf={shownOf}
+        noteOf={notes}
+      />
       <div className="info-note">
         <Info size={17} />
         <p>
@@ -130,52 +89,5 @@ export function MmrRanking({
         </p>
       </div>
     </>
-  );
-}
-
-/** % real de la temporada, su puesto en «General» y la diferencia con el MMR. */
-function PercentPlace({
-  stats,
-  place,
-  mmrPlace,
-}: {
-  stats?: Stats;
-  place?: number;
-  mmrPlace: number;
-}) {
-  if (!stats || !stats.games)
-    return (
-      <div className="mmr-pct muted" aria-label="Sin partidas esta temporada">
-        —
-      </div>
-    );
-  const diff = place ? mmrPlace - place : 0;
-  return (
-    <div
-      className="mmr-pct"
-      aria-label={
-        place
-          ? `${pct(stats.raw)}, puesto ${place} en porcentaje${
-              diff
-                ? `, ${Math.abs(diff)} ${diff > 0 ? "más arriba" : "más abajo"} que en MMR`
-                : ", igual que en MMR"
-            }`
-          : `${pct(stats.raw)}, todavía sin puesto en porcentaje`
-      }
-    >
-      <strong>{pct(stats.raw)}</strong>
-      <small>
-        {place ? `${place}º` : "—"}
-        {place ? (
-          diff > 0 ? (
-            <span className="mmr-up"> ▲{diff}</span>
-          ) : diff < 0 ? (
-            <span className="mmr-down"> ▼{-diff}</span>
-          ) : (
-            <span className="mmr-same"> =</span>
-          )
-        ) : null}
-      </small>
-    </div>
   );
 }

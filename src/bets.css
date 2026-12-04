@@ -1,0 +1,336 @@
+.bets {
+  display: grid;
+  gap: 16px;
+}
+.bets-wallet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 15px;
+  background: #fff8e6;
+  border: 1px solid #ecd9a4;
+}
+.bets-wallet strong {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  color: #8c6a20;
+}
+.bets-wallet small {
+  color: var(--muted);
+  font-size: 11px;
+  flex: 1;
+}
+.bets-spin {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.bets-banned {
+  display: flex;
+  gap: 11px;
+  padding: 14px;
+  border-radius: 15px;
+  background: #fdeaec;
+  border: 1px solid #f0c0c5;
+  color: #8f2f38;
+}
+.bets-banned p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.bets-group h3,
+.bets-slip h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 9px;
+}
+.bets-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.bets-options.wrap {
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+}
+.bets-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  cursor: pointer;
+  font-size: 12px;
+  min-width: 0;
+}
+.bets-option span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bets-option b {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: #137f7a;
+}
+.bets-option.red {
+  border-color: #e4cf9a;
+}
+.bets-option.blue {
+  border-color: #9fc2ea;
+}
+.bets-option.picked {
+  border-color: #5b47a8;
+  box-shadow: 0 0 0 3px #5b47a833;
+}
+.bets-slip {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid #d6d2ea;
+  background: #f7f5fd;
+}
+.bets-slip ul {
+  list-style: none;
+  display: grid;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.bets-slip li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.bets-slip li span {
+  flex: 1;
+  min-width: 0;
+}
+.bets-slip li b {
+  font-family: var(--font-mono);
+  color: #137f7a;
+}
+.bets-stake {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.bets-stake label {
+  display: grid;
+  gap: 4px;
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.bets-stake input {
+  width: 88px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  font-size: 17px;
+  text-align: center;
+  font-family: var(--font-mono);
+}
+.bets-total {
+  text-align: right;
+  display: grid;
+  gap: 2px;
+}
+.bets-total span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.bets-total strong {
+  font-size: 16px;
+  color: #1d7a4c;
+}
+.bets-mine {
+  list-style: none;
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+}
+.bets-mine li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+.bets-mine small {
+  display: block;
+  color: var(--muted);
+}
+.bets-mine b {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.bets-ban {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: center;
+  color: #b83e45;
+}
+@media (max-width: 560px) {
+  .bets-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bets-options.wrap {
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  }
+}
+
+/* Goles por jugador: cada uno con sus líneas, por equipos. */
+.bets-team {
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  margin-bottom: 9px;
+}
+.bets-team.red {
+  border-color: #e6c766;
+  background: #fffdf4;
+}
+.bets-team.blue {
+  border-color: #9fc2ea;
+  background: #f6faff;
+}
+.bets-team h4 {
+  margin: 0 0 9px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.bets-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+.bets-player:first-of-type {
+  border-top: 0;
+}
+.bets-player > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bets-lines {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.bets-line {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 52px;
+  padding: 6px 7px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bets-line b {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #137f7a;
+}
+.bets-line.picked {
+  border-color: #5b47a8;
+  box-shadow: 0 0 0 3px #5b47a833;
+}
+/* Importe: atajos de 5, 15 y 25 junto al campo libre. */
+.bets-quick {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.bets-chip {
+  min-width: 44px;
+  padding: 10px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bets-chip.picked {
+  border-color: #5b47a8;
+  background: #f2effb;
+  color: #4b3f7d;
+}
+.bets-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.bets-quick .bets-total {
+  margin-left: auto;
+}
+@media (max-width: 560px) {
+  .bets-player {
+    flex-wrap: wrap;
+  }
+  .bets-lines {
+    width: 100%;
+  }
+  .bets-line {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.bets-quick label {
+  display: grid;
+  gap: 4px;
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.bets-quick input {
+  width: 78px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  font-size: 16px;
+  text-align: center;
+  font-family: var(--font-mono);
+  background: #fff;
+}

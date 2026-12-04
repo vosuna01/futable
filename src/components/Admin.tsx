@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { RANK_GAMES } from "../domain/rankings";
 import {
+  Ban,
   Download,
   Plus,
   Settings2,
@@ -23,6 +24,8 @@ export function Admin({
   liveSession = false,
   onLive,
   onNewMatch,
+  excluded = [],
+  onAllow,
 }: {
   data: Snapshot;
   demo: boolean;
@@ -32,6 +35,9 @@ export function Admin({
   onLive?: () => void;
   /** Registro manual de una partida suelta; ya no está en Inicio. */
   onNewMatch?: () => void;
+  /** Jugadores con el autoveto de apuestas puesto. */
+  excluded?: string[];
+  onAllow?: (playerId: string) => void;
 }) {
   const [dialog, setDialog] = useState<
       "player" | "account" | "season" | "rules" | "close" | null
@@ -144,6 +150,38 @@ export function Admin({
         </p>
       )}
       <div className="admin-grid">
+        {onAllow && (
+          <section className="panel admin-section">
+            <div className="panel-heading">
+              <h2>
+                <Ban size={18} /> Autoveto de apuestas
+              </h2>
+            </div>
+            {!excluded.length ? (
+              <p className="muted small">
+                Nadie se ha autovetado. Quien lo haga no podrá apostar ni girar
+                la ruleta hasta que lo levantes aquí.
+              </p>
+            ) : (
+              <ul className="admin-list">
+                {excluded.map((id) => (
+                  <li key={id}>
+                    <span>
+                      {data.players.find((p) => p.id === id)?.name ?? "Jugador"}
+                    </span>
+                    <button
+                      className="text-button"
+                      disabled={!online}
+                      onClick={() => onAllow(id)}
+                    >
+                      Levantar autoveto
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
         {onNewMatch && (
           <section className="panel admin-section">
             <div className="panel-heading">

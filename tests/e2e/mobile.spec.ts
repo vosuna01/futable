@@ -144,7 +144,7 @@ test("separa provisionales, muestra perfiles y no ofrece display", async ({
     .getByRole("button", { name: "Ver la clasificación completa" })
     .click();
   await expect(
-    page.getByRole("tab", { name: "General", exact: true }),
+    page.getByRole("tab", { name: "MMR", exact: true }),
   ).toBeVisible();
   await page.getByRole("tab", { name: "Defensas", exact: true }).click();
   await expect(page.locator(".provisional-label")).toBeVisible();

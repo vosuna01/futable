@@ -38,26 +38,37 @@ const titles = [
 ];
 const times = [5, 8, 7, 8, 15, 8];
 const recapVersion = 2;
+
+/**
+ * La temporada cerrada cuyo cierre e intro se pueden volver a ver. Vive aquí
+ * para que el club sepa en qué temporada ofrecer el enlace, sin repetir la
+ * misma criba.
+ */
+export function premiereSeason(data: Snapshot, user: string) {
+  const old = data.seasons
+    .filter((s) => s.status === "closed" && s.competition_kind !== "cup")
+    .sort((a, b) =>
+      (b.ends_at ?? b.starts_at).localeCompare(a.ends_at ?? a.starts_at),
+    )[0];
+  if (!old || !activeLeague(data)?.rating_epoch) return undefined;
+  return data.players.some((p) => p.account_id === user) ? old : undefined;
+}
+
 export function SeasonPremiere({
   data,
   user,
   honours,
   onShop,
+  replay = 0,
 }: {
   data: Snapshot;
   user: string;
   honours: Honours[] | undefined;
   onShop: () => void;
+  /** Sube de uno en uno cuando alguien pide verlo de nuevo desde el club. */
+  replay?: number;
 }) {
-  const old = useMemo(
-    () =>
-      data.seasons
-        .filter((s) => s.status === "closed" && s.competition_kind !== "cup")
-        .sort((a, b) =>
-          (b.ends_at ?? b.starts_at).localeCompare(a.ends_at ?? a.starts_at),
-        )[0],
-    [data.seasons],
-  );
+  const old = useMemo(() => premiereSeason(data, user), [data, user]);
   const current = activeLeague(data),
     me = data.players.find((p) => p.account_id === user);
   const [open, setOpen] = useState(false),
@@ -219,6 +230,13 @@ export function SeasonPremiere({
     setPlaying(!matchMedia("(prefers-reduced-motion: reduce)").matches);
     setOpen(true);
   }
+  // El enlace vive en Club · Temporadas: aquí solo se escucha la petición.
+  const asked = useRef(replay);
+  useEffect(() => {
+    if (replay === asked.current) return;
+    asked.current = replay;
+    restart();
+  }, [replay]);
   function move(next: number) {
     setStep(Math.max(0, Math.min(5, next)));
   }
@@ -226,9 +244,6 @@ export function SeasonPremiere({
   const outfit = (id: string) => data.loadouts?.[id] ?? [];
   return (
     <>
-      <button className="text-button premiere-replay" onClick={restart}>
-        <Play size={12} /> Ver cierre e intro de temporada ↗
-      </button>
       {open && (
         <Modal title="Nueva temporada · FutABLE" onClose={() => void dismiss()}>
           <div

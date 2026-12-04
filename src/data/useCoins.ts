@@ -3,6 +3,30 @@ import { supabase } from "./supabase";
 import type { Snapshot } from "../domain/types";
 import type { LiveSession } from "../domain/live";
 import {
+  canStake,
+  combinedOdds,
+  scoreOdds,
+  scorerOdds,
+  type Selection,
+} from "../domain/bet-markets";
+import type { Match } from "../domain/types";
+import type { CoinMarket as Market } from "../domain/coins";
+
+/** Cuota de una selección en demostración; el servidor la recalcula igual. */
+function legOdds(leg: Selection, market: Market, matches: Match[]): number {
+  if (leg.kind === "winner") return market.odds?.[leg.team!] ?? 2;
+  if (leg.kind === "score") {
+    const quote = market.odds?.[leg.team!] ?? 2;
+    return scoreOdds(
+      matches,
+      leg.score!,
+      1 / quote / 1.08,
+      market.signature.target,
+    );
+  }
+  return scorerOdds(matches, leg.player_id!, leg.line ?? 1);
+}
+import {
   coinDefaults,
   marketSignature,
   pooledReturn,
@@ -351,6 +375,85 @@ export function useCoins(
               created_at: b.created_at,
             });
           }
+        } else if (action === "spin") {
+          if (state.excluded) throw Error("Tienes el autoveto activo");
+          if (state.spun_today) throw Error("Ya has girado la ruleta hoy");
+          const roll = Math.random();
+          const prize =
+            roll < 0.4
+              ? 1
+              : roll < 0.7
+                ? 2
+                : roll < 0.87
+                  ? 3
+                  : roll < 0.96
+                    ? 5
+                    : roll < 0.995
+                      ? 10
+                      : 25;
+          state.wallet!.balance += prize;
+          state.spun_today = true;
+          state.ledger.unshift({
+            id: crypto.randomUUID(),
+            amount: prize,
+            reason: "spin",
+            created_at: new Date().toISOString(),
+          });
+        } else if (action === "exclude") {
+          state.excluded = true;
+          if (state.player_id)
+            state.excluded_players = [
+              ...(state.excluded_players ?? []).filter(
+                (id) => id !== state.player_id,
+              ),
+              state.player_id,
+            ];
+        } else if (action === "allow") {
+          const who = String(fields.player_id ?? state.player_id ?? "");
+          state.excluded_players = (state.excluded_players ?? []).filter(
+            (id) => id !== who,
+          );
+          if (who === state.player_id) state.excluded = false;
+        } else if (action === "ticket") {
+          const m = state.market;
+          const stake = Number(fields.stake);
+          const legs = (fields.legs ?? []) as Selection[];
+          if (state.excluded) throw Error("Tienes el autoveto activo");
+          if (!m || m.status !== "open" || m.revision !== fields.revision)
+            throw Error("La partida ha cambiado. Actualiza antes de apostar");
+          if (!legs.length) throw Error("Elige al menos una selección");
+          state.tickets = state.tickets ?? [];
+          const spent = state.tickets
+            .filter((t) => t.market_id === m.id)
+            .reduce((sum, t) => sum + t.stake, 0);
+          const bad = canStake(
+            [{ stake: spent }],
+            stake,
+            state.settings!.max_stake,
+          );
+          if (bad) throw Error(bad);
+          if (stake > state.wallet!.balance) throw Error("Saldo insuficiente");
+          const priced = legs.map((leg) => ({
+            ...leg,
+            odds: legOdds(leg, m, data!.matches),
+          }));
+          const odds = combinedOdds(priced.map((x) => x.odds));
+          state.wallet!.balance -= stake;
+          state.tickets.unshift({
+            id: crypto.randomUUID(),
+            market_id: m.id,
+            stake,
+            odds,
+            returned: 0,
+            created_at: new Date().toISOString(),
+            legs: priced,
+          });
+          state.ledger.unshift({
+            id: crypto.randomUUID(),
+            amount: -stake,
+            reason: "stake",
+            created_at: new Date().toISOString(),
+          });
         } else if (action === "settings") {
           state.settings = {
             enabled: Boolean(fields.enabled),

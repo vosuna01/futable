@@ -3234,15 +3234,17 @@ select option {
 .auth-switch + .setup-notice {
   margin-bottom: 22px;
 }
-/* Goals have their own column on wide screens and sit under the % below 1200px. */
+/* Los goles tienen columna propia en todos los anchos: es dato principal.
+   La racha, que es secundaria, es la que se retira en pantallas estrechas. */
 .goals-column {
   text-align: center;
 }
+.ranking-table .goals-column strong {
+  font-size: 15px;
+  color: #b0742a;
+}
 @media (max-width: 1200px) {
-  .goals-column {
+  .streak-column {
     display: none;
-  }
-  .ranking-table .inline-raw {
-    font-size: 11px;
   }
 }

@@ -1,13 +1,14 @@
 import { mmrStandings } from "./domain/mmr-standings";
 import { rankablePlayers } from "./domain/standings-players";
 import { appUrl } from "./domain/app-url";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   ArrowRight,
   BarChart3,
   ChevronDown,
   ChevronRight,
+  Coins,
   CircleHelp,
   Home,
   Menu,
@@ -47,6 +48,7 @@ import { InstallHelp } from "./components/InstallHelp";
 import { MyProfile } from "./components/MyProfile";
 import { LiveMatch } from "./components/LiveMatch";
 import { SessionStats } from "./components/SessionStats";
+import { BetsWindow } from "./components/BetsWindow";
 import { useLiveSession } from "./data/useLiveSession";
 import { LiveTablet } from "./components/LiveTablet";
 import { useCoins } from "./data/useCoins";
@@ -76,13 +78,13 @@ import {
   ratingMatches,
 } from "./domain/competitions";
 import { CompetitionPanel } from "./components/CompetitionPanel";
-import { SeasonPremiere } from "./components/SeasonPremiere";
+import { SeasonPremiere, premiereSeason } from "./components/SeasonPremiere";
 import { Shop } from "./components/Shop";
 const nav = [
   ["home", "Inicio", Home],
   ["rankings", "Clasificaciones", BarChart3],
-  ["players", "Jugadores", Users],
   ["history", "Historial", Activity],
+  ["bets", "Apuestas", Coins],
   ["club", "Club", Trophy],
   ["shop", "Tienda", ShoppingBag],
 ] as const;
@@ -116,6 +118,8 @@ export default function App() {
     // «Novedades» una vez, después de pulsar «Actualizar aplicación».
     [whatsNew, setWhatsNew] = useState(shouldShowWhatsNew),
     [recovery, setRecovery] = useState(passwordFlow),
+    // Cada petición de «ver cierre e intro» desde el club sube este contador.
+    [replay, setReplay] = useState(0),
     // `/?tablet` opens the wall-tablet scoreboard of the live match.
     [tablet, setTablet] = useState(() =>
       new URLSearchParams(location.search).has("tablet"),
@@ -173,6 +177,14 @@ export default function App() {
     setPage("home");
     window.scrollTo(0, 0);
   }, [data?.league.id]);
+  // Entrar en Apuestas sin cartera la crea, para poder girar la ruleta.
+  const claimed = useRef(false);
+  useEffect(() => {
+    if (page !== "bets" || claimed.current) return;
+    claimed.current = true;
+    if (!coins.snapshot?.wallet) void coins.command("claim", {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(""), 6500);
@@ -282,6 +294,15 @@ export default function App() {
       .sort(newestFirst),
     valid = matches.filter((m) => m.status === "valid"),
     rows = ranking(data.players, matches, rules),
+    // El MMR es la clasificación: también ordena la tabla de Inicio.
+    mmrShown = mmr
+      ? new Map(
+          mmrStandings(mmr, data.players, mmrPenalties).map((r) => [
+            r.player.id,
+            r.shown,
+          ]),
+        )
+      : undefined,
     competitive = rows
       .filter((r) => r.qualified)
       .sort((a, b) =>
@@ -300,7 +321,7 @@ export default function App() {
     last = valid[0];
   const showPlayer = (id: string) => {
     setSelected(id);
-    setPage("players");
+    setPage("rankings");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const ownStats = rows.find((row) => row.player.id === ownPlayer?.id);
@@ -320,6 +341,7 @@ export default function App() {
           ].includes(ownPlayer.id),
         )
       : undefined;
+  // Entrar en Apuestas sin cartera la crea, para poder girar la ruleta.
   const newMatch = () => {
     if (!active) {
       setNotice("Crea una temporada activa desde Administración.");
@@ -560,22 +582,13 @@ export default function App() {
               }}
             />
           )}
-          {data.league.competitions_enabled && (
-            <CompetitionPanel
-              data={data}
-              selected={season}
-              session={liveMatch.session}
-              onSelect={setSeasonId}
-              refresh={league.refresh}
-              demo={demo}
-            />
-          )}
           {data.league.competitions_enabled && !demo && (
             <SeasonPremiere
               data={data}
               user={liveUser}
               honours={coins.snapshot?.honours}
               onShop={() => navigate("shop")}
+              replay={replay}
             />
           )}
           <div className="season-selector">
@@ -639,10 +652,12 @@ export default function App() {
               mmrPenalties={mmrPenalties}
               market={coins.snapshot?.market}
               betting={
-                <details className="coin-live-drawer">
-                  <summary>Coins · Apostar en esta partida</summary>
-                  <CoinMarketPanel coins={coins} online={online} />
-                </details>
+                <button
+                  className="secondary session-trigger"
+                  onClick={() => navigate("bets")}
+                >
+                  <Coins size={17} /> Apuestas y ruleta
+                </button>
               }
             />
           )}
@@ -658,6 +673,42 @@ export default function App() {
               }}
             />
           )}
+          {page === "bets" && (
+            <BetsWindow
+              data={data}
+              market={coins.snapshot?.market ?? null}
+              maxStake={coins.snapshot?.settings?.max_stake ?? 25}
+              busy={coins.busy}
+              error={coins.error}
+              online={online}
+              snapshot={{
+                balance: coins.snapshot?.wallet?.balance ?? 0,
+                tickets: coins.snapshot?.tickets ?? [],
+                spunToday: Boolean(coins.snapshot?.spun_today),
+                excluded: Boolean(coins.snapshot?.excluded),
+              }}
+              onSpin={() => void coins.command("spin", {})}
+              onExclude={() => void coins.command("exclude", {})}
+              onTicket={(legs, stake, odds) =>
+                void coins.command("ticket", {
+                  market_id: coins.snapshot?.market?.id,
+                  revision: coins.snapshot?.market?.revision,
+                  stake,
+                  expected_odds: odds,
+                  legs: legs.map((l) =>
+                    l.kind === "score"
+                      ? {
+                          kind: l.kind,
+                          team: l.team,
+                          win_goals: l.score!.win,
+                          lose_goals: l.score!.lose,
+                        }
+                      : l,
+                  ),
+                })
+              }
+            />
+          )}
           {page === "club" && (
             <CoinsClub
               coins={coins}
@@ -665,6 +716,12 @@ export default function App() {
               online={online}
               demo={demo}
               onShop={() => navigate("shop")}
+              premiereSeasonId={
+                data.league.competitions_enabled && !demo
+                  ? premiereSeason(data, liveUser)?.id
+                  : undefined
+              }
+              onPremiere={() => setReplay((n) => n + 1)}
             />
           )}
           {page === "home" && (
@@ -745,6 +802,16 @@ export default function App() {
                     </div>
                   </div>
                 </section>
+              )}
+              {data.league.competitions_enabled && (
+                <CompetitionPanel
+                  data={data}
+                  selected={season}
+                  session={liveMatch.session}
+                  onSelect={setSeasonId}
+                  refresh={league.refresh}
+                  demo={demo}
+                />
               )}
               <div className="hero-grid">
                 <section className="panel leader-card">
@@ -880,11 +947,11 @@ export default function App() {
                   <SectionTitle title="La clasificación" />
                   <div className="panel">
                     <div className="panel-subtitle">
-                      <span className="chip gold-chip">GENERAL</span>
+                      <span className="chip gold-chip">MMR</span>
                       <span>
                         {season?.rating_epoch
                           ? "El MMR decide; 3 días para clasificarte."
-                          : "El porcentaje real decide."}
+                          : "El MMR decide."}
                       </span>
                     </div>
                     {season?.rating_epoch && mmr ? (
@@ -915,9 +982,11 @@ export default function App() {
                       </ol>
                     ) : (
                       <RankTable
-                        rows={rows.filter((x) => x.games > 0).slice(0, 5)}
+                        rows={rows.filter((x) => x.games > 0)}
                         compact
                         onPlayer={showPlayer}
+                        mmrOf={mmrShown}
+                        top={5}
                       />
                     )}
                     <button
@@ -953,7 +1022,7 @@ export default function App() {
               </div>
             </>
           )}
-          {page === "rankings" && (
+          {page === "rankings" && !selected && (
             <Rankings
               players={data.players}
               matches={matches}
@@ -964,7 +1033,7 @@ export default function App() {
               mmrMatches={ratingMatches(data, season, allTime)}
             />
           )}
-          {page === "players" && (
+          {page === "rankings" && (
             <Players
               players={data.players}
               matches={matches}
@@ -1003,6 +1072,8 @@ export default function App() {
               liveSession={!!liveMatch.session}
               onLive={() => navigate("live")}
               onNewMatch={newMatch}
+              excluded={coins.snapshot?.excluded_players ?? []}
+              onAllow={(id) => void coins.command("allow", { player_id: id })}
             />
           )}
         </main>

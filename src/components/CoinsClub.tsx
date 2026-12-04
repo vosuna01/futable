@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { Coins, Trophy, ArrowUpRight, Radio } from "lucide-react";
+import {
+  CalendarDays,
+  Coins,
+  Trophy,
+  ArrowUpRight,
+  PlayCircle,
+  Radio,
+} from "lucide-react";
 import type { useCoins } from "../data/useCoins";
 import {
   awardSuggestions,
@@ -332,20 +339,32 @@ function SettingsForm({
     </form>
   );
 }
+/** Día de una temporada, legible y sin hora. */
+const seasonDay = (iso: string) =>
+  new Intl.DateTimeFormat("es-ES", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(`${iso}T12:00:00Z`));
 export function CoinsClub({
   onShop,
   coins,
   data,
   online,
   demo,
+  premiereSeasonId,
+  onPremiere,
 }: {
   coins: CoinsController;
   onShop?: () => void;
   data: Snapshot;
   online: boolean;
   demo: boolean;
+  /** Temporada cuyo cierre e intro se pueden volver a ver, si hay alguna. */
+  premiereSeasonId?: string;
+  onPremiere?: () => void;
 }) {
-  const [tab, setTab] = useState<"coins" | "honours">("coins"),
+  const [tab, setTab] = useState<"coins" | "seasons" | "honours">("coins"),
     [publishing, setPublishing] = useState<Award[] | null>(null),
     [notice, setNotice] = useState("");
   const s = coins.snapshot,
@@ -384,6 +403,13 @@ export function CoinsClub({
           >
             <Coins size={18} />
             Coins
+          </button>
+          <button
+            aria-pressed={tab === "seasons"}
+            onClick={() => setTab("seasons")}
+          >
+            <CalendarDays size={18} />
+            Temporadas
           </button>
           <button
             aria-pressed={tab === "honours"}
@@ -580,6 +606,37 @@ export function CoinsClub({
             </details>
           )}
         </>
+      ) : tab === "seasons" ? (
+        <section className="coin-card">
+          <span className="coin-eyebrow">HISTORIAL</span>
+          <h2>Todas las temporadas</h2>
+          <ul className="club-seasons">
+            {[...data.seasons]
+              .sort((a, b) => b.starts_at.localeCompare(a.starts_at))
+              .map((se) => (
+                <li key={se.id}>
+                  <span>
+                    <strong>
+                      {se.competition_kind === "cup" ? "🏆 " : ""}
+                      {se.name}
+                    </strong>
+                    <small>
+                      {seasonDay(se.starts_at)}
+                      {se.ends_at ? ` · ${seasonDay(se.ends_at)}` : ""}
+                    </small>
+                    {se.id === premiereSeasonId && onPremiere && (
+                      <button className="text-button" onClick={onPremiere}>
+                        <PlayCircle size={14} /> Ver cierre e intro
+                      </button>
+                    )}
+                  </span>
+                  <b className={se.status === "active" ? "live" : ""}>
+                    {se.status === "active" ? "En juego" : "Cerrada"}
+                  </b>
+                </li>
+              ))}
+          </ul>
+        </section>
       ) : (
         <>
           <section className="coin-honours-intro">
