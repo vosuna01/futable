@@ -95,7 +95,32 @@ export async function foosballModel(
         );
     };
   }
-  mesh(figure, new T.CylinderGeometry(0.13, 0.135, 0.18, 48), skin, 0, 1.97, 0);
+  // Portraits already contain their lighting; avoid a glossy band under the chin.
+  const neckMaterial =
+    a.face === "real"
+      ? new T.MeshBasicMaterial({ color: a.skin, vertexColors: true })
+      : skin;
+  if (neckMaterial !== skin) materials.add(neckMaterial);
+  const neckGeometry = new T.LatheGeometry(
+    [
+      [0.13, 1.88],
+      [0.13, 1.95],
+      [0.115, 2.04],
+      [0.105, 2.16],
+    ].map(([r, y]) => new T.Vector2(r, y)),
+    64,
+  );
+  const neckNormals = neckGeometry.getAttribute("normal"),
+    neckColors: number[] = [];
+  for (let i = 0; i < neckNormals.count; i++) {
+    const shade = 0.83 + 0.17 * Math.max(0, neckNormals.getZ(i));
+    neckColors.push(shade, shade, shade);
+  }
+  neckGeometry.setAttribute(
+    "color",
+    new T.Float32BufferAttribute(neckColors, 3),
+  );
+  mesh(figure, neckGeometry, neckMaterial);
   const collar = mesh(
     figure,
     new T.TorusGeometry(0.14, 0.021, 12, 48),
@@ -459,6 +484,7 @@ export async function foosballModel(
     },
     setSkin(color: T.Color) {
       skin.color.copy(color);
+      neckMaterial.color.copy(color);
       head.setSkin(color);
     },
     pose(t: number, mood: CharacterMood, motion: boolean, rotation: number) {

@@ -4,6 +4,7 @@ import { characterFor, type CharacterMood } from "../domain/characters";
 import type { Player } from "../domain/types";
 import { preloadCharacter } from "./PlayerCharacter";
 import { AccessoryArt } from "./CharacterOutfit";
+import { portraitSkin, softenPortraitNeck } from "./portrait-blend";
 
 /** Lightweight modular view for browsers without WebGL2; no purchase becomes invisible. */
 export function FlatCharacter({
@@ -18,10 +19,14 @@ export function FlatCharacter({
   animate: boolean;
 }) {
   const a = appearanceOf(player.appearance),
-    [face, setFace] = useState("");
+    [portrait, setPortrait] = useState<{
+      url: string;
+      skin: string | null;
+    } | null>(null);
+  const face = portrait?.url ?? "";
   const id = useId().replaceAll(":", "");
   useEffect(() => {
-    setFace("");
+    setPortrait(null);
     const asset = characterFor(player);
     let alive = true;
     if (a.face === "real" && asset)
@@ -38,13 +43,18 @@ export function FlatCharacter({
             120 * scale,
             0,
             272 * scale,
-            180 * scale,
+            Math.min(205, asset.head) * scale,
             0,
             0,
             272,
-            180,
+            Math.min(205, asset.head),
           );
-          setFace(canvas.toDataURL());
+          const color = portraitSkin(ctx);
+          softenPortraitNeck(ctx);
+          setPortrait({
+            url: canvas.toDataURL(),
+            skin: color ? `rgb(${color.join(" ")})` : null,
+          });
         })
         .catch(() => {});
     return () => {
@@ -85,7 +95,7 @@ export function FlatCharacter({
         </linearGradient>
       </defs>
       <ellipse cx="136" cy="486" rx="83" ry="13" fill="#21193c20" />
-      <g fill={a.skin}>
+      <g fill={portrait?.skin ?? a.skin}>
         <rect x="120" y="170" width="32" height="42" rx="10" />
         <ellipse
           cx="136"

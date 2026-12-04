@@ -12,6 +12,7 @@ import { preloadCharacter } from "./PlayerCharacter";
 import { FlatCharacter } from "./FlatCharacter";
 import { foosballModel } from "./foosball-model";
 import "./modular-character.css";
+import { portraitSkin, softenPortraitNeck } from "./portrait-blend";
 
 type View = { draw: (time: number) => void; visible: boolean };
 const views = new Set<View>();
@@ -225,11 +226,11 @@ export default function ModularCharacter({
                   (cell % 3) * cw + 120 * scale,
                   Math.floor(cell / 3) * ch,
                   272 * scale,
-                  Math.min(180, (asset?.head ?? 205) - 8) * scale,
+                  Math.min(205, asset?.head ?? 205) * scale,
                   0,
                   0,
                   272,
-                  Math.min(180, (asset?.head ?? 205) - 8),
+                  Math.min(205, asset?.head ?? 205),
                 );
               const blend = motion
                 ? Math.min(1, (elapsed - expressionAt) / 120)
@@ -243,34 +244,18 @@ export default function ModularCharacter({
               transitioning = blend < 1;
               if (!skinPicked) {
                 skinPicked = true;
-                const pixels = fc.getImageData(128, 112, 16, 16).data;
-                let r = 0,
-                  g = 0,
-                  b = 0,
-                  n = 0;
-                for (let i = 0; i < pixels.length; i += 4) {
-                  if (
-                    pixels[i + 3] > 200 &&
-                    pixels[i] > pixels[i + 1] &&
-                    pixels[i + 1] > pixels[i + 2] + 4 &&
-                    pixels[i] < 248
-                  ) {
-                    r += pixels[i];
-                    g += pixels[i + 1];
-                    b += pixels[i + 2];
-                    n++;
-                  }
-                }
-                if (n)
+                const color = portraitSkin(fc);
+                if (color)
                   model.setSkin(
                     new T.Color().setRGB(
-                      r / n / 255,
-                      g / n / 255,
-                      b / n / 255,
+                      color[0] / 255,
+                      color[1] / 255,
+                      color[2] / 255,
                       T.SRGBColorSpace,
                     ),
                   );
               }
+              softenPortraitNeck(fc);
               texture.needsUpdate = true;
             }
           }
