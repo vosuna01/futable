@@ -1,0 +1,2 @@
+# El gancho se ejecuta con sh: con CRLF no arranca en Windows.
+.githooks/* text eol=lf
