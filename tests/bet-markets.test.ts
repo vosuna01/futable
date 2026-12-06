@@ -13,6 +13,7 @@ import {
   type Selection,
 } from "../src/domain/bet-markets";
 import type { Match } from "../src/domain/types";
+import { spinsOpen } from "../src/domain/coins";
 
 let counter = 0;
 const match = (blue: number, red: number, over: Partial<Match> = {}): Match => {
@@ -171,5 +172,30 @@ describe("Resolución de un boleto", () => {
     });
     expect(selectionWon(score, sinMarcador)).toBe(false);
     expect(selectionWon(winner, sinMarcador)).toBe(true);
+  });
+});
+
+describe("La ruleta solo abre en días laborables", () => {
+  // Mediodía UTC: el mismo día en Madrid tanto en invierno como en verano.
+  const dia = (iso: string) => new Date(`${iso}T12:00:00Z`);
+  it("gira de lunes a viernes", () => {
+    for (const d of [
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11",
+    ])
+      expect(spinsOpen(dia(d))).toBe(true);
+  });
+  it("el fin de semana descansa", () => {
+    expect(spinsOpen(dia("2026-12-05"))).toBe(false);
+    expect(spinsOpen(dia("2026-12-06"))).toBe(false);
+  });
+  it("se mide con el reloj de Madrid, no con el del navegador", () => {
+    // Domingo 23:30 en Madrid es lunes 22:30 UTC solo en verano; en invierno,
+    // las 22:30 UTC del domingo siguen siendo domingo allí.
+    expect(spinsOpen(new Date("2026-12-06T22:30:00Z"))).toBe(false);
+    expect(spinsOpen(new Date("2026-12-06T23:30:00Z"))).toBe(true);
   });
 });

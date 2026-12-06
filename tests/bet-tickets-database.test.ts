@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { readFile, readdir } from "node:fs/promises";
 import type { LiveSession } from "../src/domain/live";
+import { spinsOpen } from "../src/domain/coins";
 
 const db = new PGlite();
 const id = (n: number) =>
@@ -256,8 +257,25 @@ describe.sequential("Boletos de apuestas, ruleta y autoveto", () => {
     expect(Number(perdedora.returned)).toBe(0);
   });
 
-  it("la ruleta solo gira una vez al día", async () => {
+  it("la ruleta abre de lunes a viernes, un giro al día", async () => {
+    // La regla se comprueba día a día más abajo; aquí manda el día de hoy.
+    const porDia = await readAs(async () =>
+      (
+        await db.query<{ dia: string; abierta: boolean }>(
+          "select to_char(d,'Dy') dia, public._coin_spin_open(d) abierta from generate_series('2026-12-07'::timestamptz,'2026-12-13'::timestamptz,'1 day') d",
+        )
+      ).rows,
+    );
+    expect(porDia.filter((r) => r.abierta)).toHaveLength(5);
+    expect(porDia.filter((r) => !r.abierta).map((r) => r.dia)).toEqual([
+      "Sat",
+      "Sun",
+    ]);
     await as(viewer);
+    if (!spinsOpen()) {
+      await expect(send("spin")).rejects.toThrow(/lunes a viernes/);
+      return;
+    }
     const before = await balance();
     await send("spin");
     const after = await balance();
@@ -275,9 +293,11 @@ describe.sequential("Boletos de apuestas, ruleta y autoveto", () => {
   });
 
   it("el autoveto bloquea apostar y girar, y solo lo levanta un admin", async () => {
+    // El fin de semana la ruleta ni llega a mirar el veto: está cerrada.
+    const alGirar = spinsOpen() ? /autoveto/ : /lunes a viernes/;
     await as(viewer);
     await send("exclude");
-    await expect(send("spin")).rejects.toThrow(/autoveto/);
+    await expect(send("spin")).rejects.toThrow(alGirar);
     await expect(
       send("ticket", { market_id: id(999), revision: 1, stake: 1, legs: [] }),
     ).rejects.toThrow(/autoveto/);
@@ -288,6 +308,8 @@ describe.sequential("Boletos de apuestas, ruleta y autoveto", () => {
     await as(admin);
     await send("allow", { player_id: p(7) });
     await as(viewer);
-    await expect(send("spin")).rejects.toThrow(/girado la ruleta hoy/);
+    await expect(send("spin")).rejects.toThrow(
+      spinsOpen() ? /girado la ruleta hoy/ : /lunes a viernes/,
+    );
   });
 });

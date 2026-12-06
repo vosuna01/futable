@@ -4,18 +4,18 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-04-apuestas",
+  id: "2026-12-07-ruleta",
   title: "Novedades de FutABLE",
   items: [
     {
-      icon: "🎟️",
-      title: "Apuestas, en su pestaña",
-      text: "Ganador, marcador exacto y goles de un jugador. Puedes combinarlas y las cuotas se multiplican. Siguen siendo 25 coins por partida, repartidos como quieras.",
+      icon: "🎡",
+      title: "La ruleta, con rueda",
+      text: "El giro diario se ve girar y te canta el premio. Solo abre de lunes a viernes.",
     },
     {
-      icon: "🎲",
-      title: "Ruleta diaria",
-      text: "Un giro al día desde Apuestas, con coins de regalo.",
+      icon: "🎟️",
+      title: "Apuestas, en su pestaña",
+      text: "Ganador, marcador exacto y goles de un jugador, combinables con las cuotas multiplicadas. Siguen siendo 25 coins por partida.",
     },
     {
       icon: "🛡️",
@@ -25,17 +25,17 @@ export const WHATS_NEW = {
     {
       icon: "🏅",
       title: "El MMR manda",
-      text: "Fuera la clasificación por porcentaje: el MMR es la general y abre todas las tablas, con el mismo diseño en todas.",
+      text: "Fuera la clasificación por porcentaje: el MMR abre todas las tablas, con el mismo diseño.",
     },
     {
       icon: "🗓️",
       title: "Menos vueltas por la app",
-      text: "Las fichas de jugadores pasan debajo de Clasificaciones, la competición se integra en Inicio y el historial de temporadas vive en el Club, con el cierre e intro de cada una.",
+      text: "Jugadores pasa debajo de Clasificaciones y el historial de temporadas vive en el Club, con su cierre e intro.",
     },
     {
-      icon: "🎽",
-      title: "Vestuario modular",
-      text: "Tu muñeco se monta por piezas, con retrato propio o cara genérica, celebraciones y premios del palmarés.",
+      icon: "📶",
+      title: "Aguanta con todos dentro",
+      text: "Con media oficina dentro ya no se atasca ni se queda colgada: apuntar los goles manda sobre lo demás.",
     },
   ],
 } as const;

@@ -90,6 +90,20 @@ export interface CoinsSnapshot {
   excluded?: boolean;
   /** Solo para administradores: quién tiene el autoveto puesto. */
   excluded_players?: string[];
+  /** Si hoy toca ruleta: solo de lunes a viernes, en hora de Madrid. */
+  spin_open?: boolean;
+}
+
+/**
+ * La ruleta es de oficina: de lunes a viernes. El servidor manda, pero la
+ * interfaz necesita saberlo para no ofrecer un giro que va a ser rechazado.
+ */
+export function spinsOpen(when: Date = new Date()): boolean {
+  const day = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Madrid",
+    weekday: "short",
+  }).format(when);
+  return day !== "Sat" && day !== "Sun";
 }
 export const coinDefaults: CoinSettings = {
   enabled: true,

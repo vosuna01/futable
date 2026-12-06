@@ -3,6 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import type { Match, MatchInput, Snapshot } from "../domain/types";
 import { createDemo } from "../demo/data";
 import { supabase } from "./supabase";
+import { useCoalesced } from "./coalesce-refresh";
 export function useLeague() {
   const [session, setSession] = useState<Session | null>(null),
     [authReady, setAuthReady] = useState(!supabase),
@@ -132,6 +133,8 @@ export function useLeague() {
       clearInterval(poll);
     };
   }, [refresh]);
+  // Una partida en directo mueve partidas, jugadores y vestuarios a la vez.
+  const nudge = useCoalesced(() => void refresh(), 1200);
   useEffect(() => {
     if (!supabase || !data || demo) return;
     const channel = supabase
@@ -139,7 +142,7 @@ export function useLeague() {
       .on("system", {}, (event) => {
         if (event.extension === "postgres_changes" && event.status === "ok") {
           setLive(true);
-          void refresh();
+          nudge();
         }
       })
       .on(
@@ -150,7 +153,7 @@ export function useLeague() {
           table: "matches",
           filter: `league_id=eq.${data.league.id}`,
         },
-        () => void refresh(),
+        () => nudge(),
       )
       .on(
         "postgres_changes",
@@ -160,7 +163,7 @@ export function useLeague() {
           table: "players",
           filter: `league_id=eq.${data.league.id}`,
         },
-        () => void refresh(),
+        () => nudge(),
       )
       .on(
         "postgres_changes",
@@ -170,7 +173,7 @@ export function useLeague() {
           table: "seasons",
           filter: `league_id=eq.${data.league.id}`,
         },
-        () => void refresh(),
+        () => nudge(),
       )
       .on(
         "postgres_changes",
@@ -180,7 +183,7 @@ export function useLeague() {
           table: "league_memberships",
           filter: `league_id=eq.${data.league.id}`,
         },
-        () => void refresh(),
+        () => nudge(),
       )
       .on(
         "postgres_changes",
@@ -190,11 +193,11 @@ export function useLeague() {
           table: "character_loadouts",
           filter: `league_id=eq.${data.league.id}`,
         },
-        () => void refresh(),
+        () => nudge(),
       )
       .subscribe((status) => {
         if (status !== "SUBSCRIBED") setLive(false);
-        if (status === "SUBSCRIBED") void refresh();
+        if (status === "SUBSCRIBED") nudge();
       });
     return () => {
       void supabase?.removeChannel(channel);

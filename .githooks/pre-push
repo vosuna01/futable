@@ -1,0 +1,4 @@
+#!/bin/sh
+# Antes de subir: que las notas de la actualización estén puestas.
+# Se activa solo al instalar dependencias (`prepare` de package.json).
+exec node scripts/check-whats-new.mjs "origin/main"

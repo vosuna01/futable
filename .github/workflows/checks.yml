@@ -16,6 +16,8 @@ jobs:
       PLAYWRIGHT_CHANNEL: chrome
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:
           version: 11.25.0
@@ -24,6 +26,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Si cambia lo que se ve, las notas de la actualización van con ello.
+      - name: Notas de la actualización
+        run: node scripts/check-whats-new.mjs "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^' }}"
       - run: pnpm test
       - run: pnpm build
       - run: pnpm test:e2e

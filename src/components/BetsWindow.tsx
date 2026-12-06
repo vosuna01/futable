@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Ban, Coins, Dices, Ticket as TicketIcon, Trash2 } from "lucide-react";
 import {
   canStake,
@@ -16,6 +16,8 @@ import "../bets.css";
 
 const sides = ["red", "blue"] as const;
 const QUICK = [5, 15, 25];
+/** Los seis premios de la ruleta, los mismos que reparte el servidor. */
+const PRIZES = [1, 2, 3, 5, 10, 25];
 
 /** Marcadores en los que gana el equipo elegido: del objetivo hacia abajo. */
 const scoresFor = (target: number) =>
@@ -44,6 +46,8 @@ export function BetsWindow({
     tickets: CoinTicket[];
     spunToday: boolean;
     excluded: boolean;
+    /** La ruleta solo abre de lunes a viernes. */
+    spinOpen: boolean;
   };
   maxStake: number;
   busy: boolean;
@@ -60,7 +64,26 @@ export function BetsWindow({
   const [scorers, setScorers] = useState<Selection[]>([]);
   const [stake, setStake] = useState(5);
   const [confirmBan, setConfirmBan] = useState(false);
+  // Giro en curso: se guarda el saldo previo para saber cuánto ha tocado.
+  const [spin, setSpin] = useState<{ before: number } | null>(null);
+  const [won, setWon] = useState<number | null>(null);
   const named = (id: string) => data.players.find((p) => p.id === id);
+
+  // El premio se canta cuando la rueda para, no cuando llega el saldo nuevo.
+  useEffect(() => {
+    if (!spin) return;
+    if (error) {
+      setSpin(null);
+      return;
+    }
+    if (snapshot.balance <= spin.before) return;
+    const prize = snapshot.balance - spin.before;
+    const stop = setTimeout(() => {
+      setWon(prize);
+      setSpin(null);
+    }, 1600);
+    return () => clearTimeout(stop);
+  }, [snapshot.balance, spin, error]);
 
   const target = market?.signature.target ?? 3;
   const mine = snapshot.tickets.filter((t) => t.market_id === market?.id);
@@ -131,15 +154,63 @@ export function BetsWindow({
         <Coins size={18} />
         <strong>{snapshot.balance}</strong>
         <small>coins</small>
-        <button
-          className="secondary bets-spin"
-          disabled={busy || !online || snapshot.spunToday || snapshot.excluded}
-          onClick={onSpin}
-        >
-          <Dices size={17} />
-          {snapshot.spunToday ? "Ya giraste hoy" : "Girar la ruleta"}
-        </button>
       </div>
+
+      <section className="bets-roulette">
+        <div className={`bets-wheel ${spin ? "turning" : ""}`}>
+          <div className="bets-wheel-face" aria-hidden="true">
+            {PRIZES.map((n, i) => (
+              <span key={n} style={{ transform: `rotate(${i * 60 + 30}deg)` }}>
+                <b>{n}</b>
+              </span>
+            ))}
+          </div>
+          <span className="bets-wheel-pin" aria-hidden="true" />
+        </div>
+        <div className="bets-roulette-text">
+          <h3>
+            <Dices size={17} /> Ruleta del día
+          </h3>
+          <p className="rule-note">
+            {snapshot.excluded
+              ? "Con el autoveto puesto no gira."
+              : !snapshot.spinOpen
+                ? "Solo gira de lunes a viernes: el finde descansa."
+                : snapshot.spunToday
+                  ? "Vuelve mañana a por tus coins."
+                  : "Un giro al día, de regalo."}
+          </p>
+          <button
+            className="secondary bets-spin"
+            disabled={
+              busy ||
+              !online ||
+              !!spin ||
+              snapshot.spunToday ||
+              snapshot.excluded ||
+              !snapshot.spinOpen
+            }
+            onClick={() => {
+              setWon(null);
+              setSpin({ before: snapshot.balance });
+              onSpin();
+            }}
+          >
+            {spin
+              ? "Girando…"
+              : !snapshot.spinOpen
+                ? "Cerrada hasta el lunes"
+                : snapshot.spunToday
+                  ? "Ya giraste hoy"
+                  : "Girar la ruleta"}
+          </button>
+          {won !== null && (
+            <p className="bets-prize" role="status">
+              +{won} coins
+            </p>
+          )}
+        </div>
+      </section>
 
       {snapshot.excluded ? (
         <div className="bets-banned">

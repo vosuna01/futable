@@ -31,6 +31,7 @@ import {
   marketSignature,
   pooledReturn,
   fixedReturn,
+  spinsOpen,
   type CoinsSnapshot,
   type CoinMarket,
 } from "../domain/coins";
@@ -52,6 +53,12 @@ export function useCoins(
   demo: boolean,
   user: string,
   seasonId: string,
+  /**
+   * Si hay coins en pantalla. Con media oficina mirando la app, pedir el
+   * resumen entero cada pocos segundos desde todas las pestañas ahoga a la
+   * base de datos justo cuando hace falta para apuntar los goles.
+   */
+  watching = true,
 ) {
   const season =
     data?.seasons.find((s) => s.id === seasonId) ??
@@ -112,7 +119,8 @@ export function useCoins(
         void refresh();
     };
     if (navigator.onLine) void refresh();
-    const timer = setInterval(focus, 5000);
+    // Mirando, al ritmo de una partida; de fondo, lo justo para el saldo.
+    const timer = setInterval(focus, watching ? 10000 : 60000);
     window.addEventListener("focus", focus);
     window.addEventListener("online", focus);
     document.addEventListener("visibilitychange", focus);
@@ -122,7 +130,15 @@ export function useCoins(
       window.removeEventListener("online", focus);
       document.removeEventListener("visibilitychange", focus);
     };
-  }, [refresh, demo, session?.revision, data?.matches]);
+  }, [refresh, demo, watching, data?.league.id, season?.id, user]);
+
+  // Cada gol cambia la partida y con ella el mercado, pero eso solo le
+  // importa a quien tenga las coins delante.
+  useEffect(() => {
+    if (demo || !watching || !session?.revision) return;
+    if (navigator.onLine && document.visibilityState === "visible")
+      void refresh();
+  }, [session?.revision, watching, demo, refresh]);
   useEffect(() => {
     if (!demo || !data || !season) return;
     if (!baseline.current)
@@ -377,6 +393,7 @@ export function useCoins(
           }
         } else if (action === "spin") {
           if (state.excluded) throw Error("Tienes el autoveto activo");
+          if (!spinsOpen()) throw Error("La ruleta solo gira de lunes a viernes");
           if (state.spun_today) throw Error("Ya has girado la ruleta hoy");
           const roll = Math.random();
           const prize =

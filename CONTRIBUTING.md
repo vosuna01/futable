@@ -41,7 +41,9 @@ git push origin main
 
 Antes de empezar, descarga los últimos cambios. Si alguien publica mientras estás trabajando, integra sus cambios antes de subir los tuyos; conserva las mejoras de ambos y evita forzar la subida. Las comprobaciones automáticas no imponen revisión previa. El workflow **Publicar FutABLE** actualiza GitHub Pages después de pasar sus comprobaciones.
 
-**Novedades.** Si el cambio se nota en la app, actualiza `src/whats-new.ts` antes de subirlo: cambia el `id` y reescribe los puntos (5 o 6 como mucho, que se lean en menos de un minuto). Quien pulse «Actualizar aplicación» verá esa ventana una sola vez. Si no cambias el `id`, no se muestra nada.
+**Novedades, obligatorias.** Si el cambio se nota en la app, actualiza `src/whats-new.ts` antes de subirlo: cambia el `id` y reescribe los puntos (5 o 6 como mucho, que se lean en menos de un minuto). Quien pulse «Actualizar aplicación» verá esa ventana una sola vez. Si no cambias el `id`, no se muestra nada.
+
+No depende de la memoria de nadie: `pnpm install` deja activo el gancho `pre-push` de `.githooks`, que ejecuta `pnpm notes` y **no deja subir** un cambio en `src/` o `public/` sin notas nuevas. Las comprobaciones de GitHub repiten el aviso por si alguien sube sin el gancho. Cambiar solo documentación, migraciones o pruebas no pide notas. Para comprobarlo a mano: `pnpm notes` (compara con `origin/main`).
 
 ## Publicación
 

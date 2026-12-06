@@ -1,7 +1,7 @@
 import { mmrStandings } from "./domain/mmr-standings";
 import { rankablePlayers } from "./domain/standings-players";
 import { appUrl } from "./domain/app-url";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   ArrowRight,
@@ -49,6 +49,7 @@ import { MyProfile } from "./components/MyProfile";
 import { LiveMatch } from "./components/LiveMatch";
 import { SessionStats } from "./components/SessionStats";
 import { BetsWindow } from "./components/BetsWindow";
+import { spinsOpen } from "./domain/coins";
 import { useLiveSession } from "./data/useLiveSession";
 import { LiveTablet } from "./components/LiveTablet";
 import { useCoins } from "./data/useCoins";
@@ -93,7 +94,12 @@ export default function App() {
   const { data, demo, online, synced, live } = league;
   const liveUser = demo ? "demo" : league.session?.user.id || "";
   const [seasonId, setSeasonId] = useState("");
-  const scopedData = contextFirst(data, seasonId);
+  // Sin memoria, cada render devolvía una liga nueva y todo lo que cuelga de
+  // ella se rehacía: en demostración llegaba a entrar en bucle.
+  const scopedData = useMemo(
+    () => contextFirst(data, seasonId),
+    [data, seasonId],
+  );
   const liveMatch = useLiveSession({
     data: scopedData,
     demo,
@@ -133,6 +139,12 @@ export default function App() {
     page === "live" || tablet
       ? liveMatch.session?.season_id || seasonId
       : seasonId,
+    // Solo estas pantallas enseñan coins: el resto no necesita el resumen.
+    page === "live" ||
+      page === "bets" ||
+      page === "club" ||
+      page === "admin" ||
+      tablet,
   );
   const openTablet = (on: boolean) => {
     setTablet(on);
@@ -686,6 +698,8 @@ export default function App() {
                 tickets: coins.snapshot?.tickets ?? [],
                 spunToday: Boolean(coins.snapshot?.spun_today),
                 excluded: Boolean(coins.snapshot?.excluded),
+                // Mientras no llegue el resumen, manda el reloj de Madrid.
+                spinOpen: coins.snapshot?.spin_open ?? spinsOpen(),
               }}
               onSpin={() => void coins.command("spin", {})}
               onExclude={() => void coins.command("exclude", {})}

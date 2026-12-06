@@ -18,6 +18,7 @@ import {
 } from "../domain/live";
 import type { MatchInput, Position, Snapshot, Team } from "../domain/types";
 import { supabase } from "./supabase";
+import { useCoalesced } from "./coalesce-refresh";
 import { lastDaySession } from "../domain/session-stats";
 
 export interface LiveFields {
@@ -112,6 +113,9 @@ export function useLiveSession({
     setError("");
     setLoading(false);
   }, [data?.league.id, demo, user, scope]);
+  // Un gol mueve la sesión varias veces seguidas; con esperar un suspiro se
+  // ve igual de al momento y se pide una sola vez desde cada pantalla.
+  const nudge = useCoalesced(() => void refresh(), 350);
   useEffect(() => {
     setSession(null);
     // En demostración no hay sesiones guardadas: se enseña la última jornada.
@@ -139,7 +143,7 @@ export function useLiveSession({
           table: "live_sessions",
           filter: `league_id=eq.${data.league.id}`,
         },
-        () => void refresh(),
+        () => nudge(),
       )
       .subscribe();
     // The query, not the event, is the source of truth for a shared court.
