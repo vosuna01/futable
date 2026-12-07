@@ -4,9 +4,14 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-07-copa-y-vestuario",
+  id: "2026-12-07-marcador-sin-bloqueos",
   title: "Novedades de FutABLE",
   items: [
+    {
+      icon: "⚡",
+      title: "El marcador sigue a lo suyo",
+      text: "Los goles confirmados liberan los botones sin esperar a la clasificación. El resumen anterior ya no frena el marcador y renovar tu sesión conserva la pantalla.",
+    },
     {
       icon: "🏆",
       title: "Una Copa, una final, dos campeones",
@@ -21,21 +26,6 @@ export const WHATS_NEW = {
       icon: "🎨",
       title: "Un muñeco más cuidado",
       text: "Cuerpo moldeado más continuo, materiales menos brillantes y caras con relieve suave, cuello y colores mejor unidos. Mantiene su forma de futbolín sin brazos.",
-    },
-    {
-      icon: "🎡",
-      title: "La ruleta, con rueda",
-      text: "El giro diario se ve girar y te canta el premio. Solo abre de lunes a viernes.",
-    },
-    {
-      icon: "🎟️",
-      title: "Apuestas, en su pestaña",
-      text: "Ganador, marcador exacto y goles de un jugador, combinables con las cuotas multiplicadas. Siguen siendo 25 coins por partida.",
-    },
-    {
-      icon: "🛡️",
-      title: "Autoveto",
-      text: "Si quieres, te cierras las apuestas y la ruleta. Solo un administrador puede levantarlo.",
     },
   ],
 } as const;

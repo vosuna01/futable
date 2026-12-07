@@ -17,6 +17,7 @@ export function useLeague() {
   const current = useRef(data);
   current.current = data;
   const seq = useRef(0),
+    authUser = useRef<string | null>(null),
     leagueId = useRef<string | null>(null),
     pending = useRef(false),
     queued = useRef(false);
@@ -25,15 +26,22 @@ export function useLeague() {
     let alive = true;
     supabase.auth.getSession().then(({ data, error }) => {
       if (!alive) return;
+      authUser.current = data.session?.user.id ?? null;
       setSession(data.session);
       setAuthReady(true);
       if (error) setError(error.message);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, s) => {
       seq.current++;
-      leagueId.current = null;
+      const identity = s?.user.id ?? null;
+      // SIGNED_IN also fires for the same account on focus/token renewal.
+      // Only a real identity change should unmount the application.
+      if (identity !== authUser.current) {
+        leagueId.current = null;
+        setData(null);
+      }
+      authUser.current = identity;
       setSession(s);
-      setData(null);
       setError("");
       setAuthReady(true);
     });

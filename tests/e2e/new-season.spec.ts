@@ -6,11 +6,17 @@ import {
   join,
   startCourt,
   scoreGoal,
+  rotate,
   type LiveSession,
 } from "../../src/domain/live";
 import type { Season } from "../../src/domain/types";
 const user = "91000000-0000-4000-8000-000000000001";
 async function setup(page: Page, retiredOwned = false) {
+  // The fake Auth fixture must not open real production Realtime connections.
+  await page.routeWebSocket(
+    "wss://foogrwxbycncnifbwlpe.supabase.co/**",
+    () => {},
+  );
   const data = createDemo();
   const old = data.seasons[0];
   old.status = "closed";
@@ -159,6 +165,162 @@ async function setup(page: Page, retiredOwned = false) {
   );
   return { data, seen: () => seen, balance: () => balance };
 }
+
+test("active scoreboard loads even while the previous session request is stalled", async ({
+  page,
+}) => {
+  const { data } = await setup(page);
+  const state = startCourt(
+    join(
+      emptyState(),
+      data.players.slice(0, 4).map((p) => p.id),
+    ),
+    {
+      red: { defender: data.players[0].id, forward: data.players[1].id },
+      blue: { defender: data.players[2].id, forward: data.players[3].id },
+    },
+  );
+  const k = {
+    id: "95000000-0000-4000-8000-000000000001",
+    league_id: data.league.id,
+    season_id: data.seasons[0].id,
+    owner_id: user,
+    status: "active",
+    revision: 1,
+    state,
+  };
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/rest/v1/live_sessions?*", async (route) => {
+    const closed = route.request().url().includes("eq.closed");
+    if (closed) await held;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(closed ? null : k),
+    });
+  });
+  try {
+    await page.goto("/?tablet");
+    await expect(
+      page.getByLabel(`Gol de ${data.players[0].name}`, { exact: true }),
+    ).toBeEnabled({ timeout: 2000 });
+  } finally {
+    release();
+  }
+});
+
+test("confirmed goals stay usable while the League refresh is stalled, and pending goals remain locked", async ({
+  page,
+}) => {
+  const { data } = await setup(page);
+  let k: any = {
+    id: "95000000-0000-4000-8000-000000000002",
+    league_id: data.league.id,
+    season_id: data.seasons[0].id,
+    owner_id: user,
+    status: "active",
+    revision: 1,
+    state: startCourt(
+      join(
+        emptyState(),
+        data.players.slice(0, 4).map((p) => p.id),
+      ),
+      {
+        red: { defender: data.players[0].id, forward: data.players[1].id },
+        blue: { defender: data.players[2].id, forward: data.players[3].id },
+      },
+    ),
+  };
+  let holdLeague = false,
+    holdGoal = false,
+    goalCalls = 0;
+  let releaseLeague!: () => void, releaseGoal!: () => void;
+  const leagueGate = new Promise<void>((r) => (releaseLeague = r)),
+    goalGate = new Promise<void>((r) => (releaseGoal = r));
+  await page.route("**/rest/v1/live_sessions?*", async (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(
+        route.request().url().includes("eq.closed") ? null : k,
+      ),
+    }),
+  );
+  await page.route("**/rest/v1/rpc/league_snapshot", async (route) => {
+    if (holdLeague) await leagueGate;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(data),
+    });
+  });
+  await page.route("**/rest/v1/rpc/live_session_command", async (route) => {
+    const { p_action, p_input } = route.request().postDataJSON();
+    if (p_action === "goal") {
+      goalCalls++;
+      if (holdGoal) await goalGate;
+      k = {
+        ...k,
+        state: scoreGoal(k.state, p_input.team, p_input.delta, p_input.player),
+      };
+    } else if (p_action === "result")
+      k = { ...k, last_match: "qa", state: rotate(k.state, p_input.winner, 0) };
+    else throw Error("Unexpected " + p_action);
+    k = { ...k, revision: k.revision + 1 };
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(k),
+    });
+  });
+  try {
+    await page.goto("/?tablet");
+    const scorer = page.getByLabel(`Gol de ${data.players[0].name}`, {
+      exact: true,
+    });
+    await expect(scorer).toBeEnabled();
+    holdLeague = true;
+    // Supabase emits SIGNED_IN again when the same account refreshes/focuses.
+    // A slow background reload must not replace the entire app with a spinner.
+    await page.evaluate(async () => {
+      const path = "/src/data/supabase.ts";
+      const { supabase } = await import(/* @vite-ignore */ path);
+      const session = JSON.parse(
+        localStorage.getItem("sb-foogrwxbycncnifbwlpe-auth-token")!,
+      );
+      await supabase.auth.setSession({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+      });
+    });
+    await expect(scorer).toBeEnabled({ timeout: 2000 });
+    await scorer.click();
+    await expect(scorer).toBeEnabled({ timeout: 2000 });
+    await expect(page.getByLabel("Goles Madrid", { exact: true })).toHaveText(
+      "1",
+    );
+    holdGoal = true;
+    await scorer.click();
+    await expect(scorer).toBeDisabled();
+    await expect.poll(() => goalCalls).toBe(2);
+    releaseGoal();
+    await expect(scorer).toBeEnabled({ timeout: 2000 });
+    holdGoal = false;
+    await scorer.click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Confirmar", exact: true })
+      .click();
+    await expect(scorer).toBeEnabled({ timeout: 2000 });
+    await expect(page.getByLabel("Goles Madrid", { exact: true })).toHaveText(
+      "0",
+    );
+  } finally {
+    releaseGoal();
+    releaseLeague();
+  }
+});
 
 test("switches to the daily Cup, scores on tablet and displays the champion trophy", async ({
   page,

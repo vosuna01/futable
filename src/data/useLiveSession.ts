@@ -91,16 +91,6 @@ export function useLiveSession({
       setLoading(false);
       return;
     }
-    const closed = await supabase
-      .from("live_sessions")
-      .select("*")
-      .eq("league_id", data.league.id)
-      .eq("status", "closed")
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (requested !== currentScope.current || read !== reads.current) return;
-    if (!closed.error) setLastClosed(closed.data as LiveSession | null);
     const next = result.data as LiveSession | null;
     setSession((previous) =>
       previous &&
@@ -112,6 +102,17 @@ export function useLiveSession({
     );
     setError("");
     setLoading(false);
+    // A delayed historical summary must never hide an already loaded court.
+    const closed = await supabase
+      .from("live_sessions")
+      .select("*")
+      .eq("league_id", data.league.id)
+      .eq("status", "closed")
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (requested !== currentScope.current || read !== reads.current) return;
+    if (!closed.error) setLastClosed(closed.data as LiveSession | null);
   }, [data?.league.id, demo, user, scope]);
   // Un gol mueve la sesión varias veces seguidas; con esperar un suspiro se
   // ve igual de al momento y se pide una sola vez desde cada pantalla.
@@ -348,7 +349,11 @@ export function useLiveSession({
         const next = result.data as LiveSession;
         current.current = next.status === "active" ? next : null;
         setSession(current.current);
-        await refreshLeague();
+        // The RPC has already confirmed this write and returned its revision.
+        // Release the controls now; historical rankings load independently.
+        // Goals, lineups and queue changes only need the returned live state.
+        if (["result", "undo", "close", "target"].includes(action))
+          void refreshLeague().catch(() => {});
       }
       setError("");
     } finally {
