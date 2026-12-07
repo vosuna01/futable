@@ -20,7 +20,7 @@ La versión anterior rechazaba goles si un marcador conservaba el ID de Liga al 
 
 El firmware debe consultar la sesión activa de la mesa por `league_id` y `status=active`, no elegir arbitrariamente la primera temporada activa (Liga y Copa pueden estar abiertas simultáneamente). Debe usar `session.season_id` y `state.target`; en tenis, `state.series` y `state.cup_final` permanecen en la misma sesión. Tras confirmar un parcial se vuelve a leer la sesión.
 
-El repositorio principal revisado no contiene el firmware del ESP32. La compatibilidad del servidor se prueba con peticiones equivalentes a pulsaciones; queda pendiente contrastar el firmware instalado y realizar una prueba en la mesa física. No se ha reflasheado ningún dispositivo.
+El firmware del marcador (TTGO LoRa32 + 4 pulsadores) está en [`firmware/futable-ttgo/`](../firmware/futable-ttgo/README.md). Cumple lo anterior: lee la sesión activa por `league_id` y `status=active`, usa `session.season_id` y `state.target`, muestra `state.series`, confirma con el pulsador de un ganador (2 s después del gol ganador) y vuelve a leer la sesión tras cada comando. Las credenciales van en `secrets.h`, que no se sube (hay un `secrets.example.h`). Queda pendiente la prueba física con la Copa en la mesa.
 
 ## Validación
 
