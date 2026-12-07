@@ -7,7 +7,7 @@
   --u: 1vmin;
   height: 100vh;
   height: 100dvh;
-  overflow: hidden;
+  overflow: hidden auto;
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 1.4);
@@ -182,7 +182,8 @@
   grid-template-columns: 1fr 1fr;
   gap: calc(var(--u) * 1.6);
   flex: 1;
-  min-height: 0;
+  min-height: 280px;
+  flex-shrink: 0;
 }
 .tablet-team {
   display: flex;
@@ -515,10 +516,16 @@
 @media (orientation: portrait) {
   .tablet-court {
     grid-template-columns: 1fr;
+    min-height: 590px;
   }
 }
 /* Goal celebration: a short burst with the scorer's face, never blocking taps. */
-@keyframes cheer-pop{from{transform:scale(.2);opacity:0}}
+@keyframes cheer-pop {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
 /* End of the match: winners, score, confirm or take the last goal back. */
 .tablet-final {
   position: fixed;
@@ -752,4 +759,6 @@
 }
 
 /* Status notices must not cover the undo control. */
-.tablet-notice { pointer-events: none; }
+.tablet-notice {
+  pointer-events: none;
+}

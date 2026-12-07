@@ -91,6 +91,7 @@ export function Shop({
     [mood, setMood] = useState<CharacterMood>("idle"),
     [expanded, setExpanded] = useState(false);
   const [poseKey, setPoseKey] = useState(0);
+  const [detail, setDetail] = useState("");
   const [look, setLook] = useState<Appearance>(() =>
     appearanceOf(me?.appearance),
   );
@@ -296,6 +297,7 @@ export function Shop({
                   mood={mood}
                   rotation={rotation}
                   interactive
+                  focus={detail}
                 />
               )}
             </div>
@@ -322,6 +324,7 @@ export function Shop({
                   aria-pressed={mood === id}
                   onClick={() => {
                     setMood(id);
+                    setDetail("");
                     setPoseKey((n) => n + 1);
                   }}
                 >
@@ -433,6 +436,26 @@ export function Shop({
               <small>/{catalog.length} tuyos</small>
             </span>
           </div>
+          <label className="wardrobe-inspect">
+            Revisa cada detalle
+            <select
+              aria-label="Vista del probador"
+              value={detail}
+              onChange={(e) => {
+                setDetail(e.target.value);
+                setMood("idle");
+              }}
+            >
+              <option value="">Cuerpo completo</option>
+              <option value="head">Cara y cuello</option>
+              <option value="shirt">Equipación</option>
+              <option value="boots">Botas</option>
+            </select>
+            <small>
+              Arrastra el muñeco para girarlo. Amplía la vista para revisar tu
+              conjunto antes de guardarlo.
+            </small>
+          </label>
           <AppearanceEditor
             value={look}
             onChange={setLook}
@@ -696,6 +719,7 @@ export function Shop({
                 player={player}
                 items={preview}
                 mood={mood}
+                focus={detail}
               />
             )}
           </div>

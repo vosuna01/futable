@@ -4,9 +4,24 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-07-ruleta",
+  id: "2026-12-07-copa-y-vestuario",
   title: "Novedades de FutABLE",
   items: [
+    {
+      icon: "🏆",
+      title: "Una Copa, una final, dos campeones",
+      text: "Activa la Copa, jugad las previas y preparad la final a 0–0. El trofeo llega a las vitrinas al confirmar la victoria, también en tenis.",
+    },
+    {
+      icon: "📍",
+      title: "Siempre sabes qué se está jugando",
+      text: "El centro de competiciones distingue Liga y Copa, explica cómo jugarlas y permite cambiar la mesa. También en tablet.",
+    },
+    {
+      icon: "🎨",
+      title: "Un muñeco más cuidado",
+      text: "Cuerpo moldeado más continuo, materiales menos brillantes y caras con relieve suave, cuello y colores mejor unidos. Mantiene su forma de futbolín sin brazos.",
+    },
     {
       icon: "🎡",
       title: "La ruleta, con rueda",
@@ -21,21 +36,6 @@ export const WHATS_NEW = {
       icon: "🛡️",
       title: "Autoveto",
       text: "Si quieres, te cierras las apuestas y la ruleta. Solo un administrador puede levantarlo.",
-    },
-    {
-      icon: "🏅",
-      title: "El MMR manda",
-      text: "Fuera la clasificación por porcentaje: el MMR abre todas las tablas, con el mismo diseño.",
-    },
-    {
-      icon: "🗓️",
-      title: "Menos vueltas por la app",
-      text: "Jugadores pasa debajo de Clasificaciones y el historial de temporadas vive en el Club, con su cierre e intro.",
-    },
-    {
-      icon: "📶",
-      title: "Aguanta con todos dentro",
-      text: "Con media oficina dentro ya no se atasca ni se queda colgada: apuntar los goles manda sobre lo demás.",
     },
   ],
 } as const;

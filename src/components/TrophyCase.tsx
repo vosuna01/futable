@@ -27,7 +27,7 @@ export function TrophyFigure({ title }: { title: string }) {
       </svg>
     );
   const Icon =
-    title === "Campeón de liga"
+    title === "Campeón de liga" || title === "Campeones de Copa"
       ? Trophy
       : title === "Mejor defensa"
         ? Shield
@@ -93,6 +93,20 @@ export function TrophyCase({
                 {seasons.find((season) => season.id === trophy.seasonId)
                   ?.name ?? "Temporada"}
               </span>
+              {seasons.find((s) => s.id === trophy.seasonId)
+                ?.competition_kind === "cup" && (
+                <small>
+                  {new Date(
+                    seasons.find((s) => s.id === trophy.seasonId)!.starts_at +
+                      "T12:00:00",
+                  ).toLocaleDateString("es-ES", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}{" "}
+                  · Copa Afterwork
+                </small>
+              )}
             </article>
           ))}
         </div>

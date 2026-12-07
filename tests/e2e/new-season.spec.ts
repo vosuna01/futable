@@ -1,6 +1,14 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createDemo } from "../../src/demo/data";
 import { COSMETICS } from "../../src/domain/cosmetics";
+import {
+  emptyState,
+  join,
+  startCourt,
+  scoreGoal,
+  type LiveSession,
+} from "../../src/domain/live";
+import type { Season } from "../../src/domain/types";
 const user = "91000000-0000-4000-8000-000000000001";
 async function setup(page: Page, retiredOwned = false) {
   const data = createDemo();
@@ -151,6 +159,218 @@ async function setup(page: Page, retiredOwned = false) {
   );
   return { data, seen: () => seen, balance: () => balance };
 }
+
+test("switches to the daily Cup, scores on tablet and displays the champion trophy", async ({
+  page,
+}) => {
+  const { data } = await setup(page);
+  const leagueSeason = data.seasons[0];
+  let cup: Season | undefined,
+    k: LiveSession | null = null;
+  const commands: string[] = [];
+  await page.addInitScript(() => {
+    (window as any).__futableArrivalLineup = true;
+  });
+  await page.route("**/rest/v1/live_sessions?*", async (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(
+        route.request().url().includes("eq.closed") ? null : k,
+      ),
+    }),
+  );
+  await page.route("**/rest/v1/rpc/competition_command", async (route) => {
+    const { p_action, p_input } = route.request().postDataJSON();
+    commands.push(p_action);
+    if (p_action === "cup.create") {
+      cup = {
+        ...leagueSeason,
+        id: "91000000-0000-4000-8000-000000000004",
+        name: p_input.name,
+        target: p_input.target,
+        competition_kind: "cup",
+        starts_at: "2026-12-07",
+        ends_at: "2026-12-07",
+      };
+      data.seasons.unshift(cup);
+    } else if (p_action === "cup.activate") {
+      k = {
+        id: "91000000-0000-4000-8000-000000000005",
+        league_id: data.league.id,
+        season_id: cup!.id,
+        owner_id: user,
+        status: "active",
+        revision: 1,
+        last_match: null,
+        last_before: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        state: {
+          ...join(
+            emptyState(),
+            data.players.slice(0, 4).map((p) => p.id),
+          ),
+          target: 2,
+        },
+      };
+    } else if (p_action === "cup.final")
+      k = {
+        ...k!,
+        state: { ...k!.state, cup_final: true },
+        revision: k!.revision + 1,
+      };
+    else if (p_action === "cup.close") {
+      cup!.status = "closed";
+      k = null;
+    } else throw Error("Unexpected competition action " + p_action);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(cup!.id),
+    });
+  });
+  await page.route("**/rest/v1/rpc/live_session_command", async (route) => {
+    const { p_action, p_input } = route.request().postDataJSON();
+    expect(p_input.season_id).toBe(cup!.id);
+    commands.push(p_action);
+    if (p_action === "start")
+      k = { ...k!, state: startCourt(k!.state, p_input.lineup) };
+    else if (p_action === "goal")
+      k = {
+        ...k!,
+        state: scoreGoal(k!.state, p_input.team, p_input.delta, p_input.player),
+      };
+    else if (p_action === "result") {
+      const side = k!.state.court![p_input.winner as "red"];
+      cup!.cup_result = {
+        winner: p_input.winner,
+        players: [side.defender.id, side.forward.id],
+        match_id: "qa",
+        wins: { red: 1, blue: 0 },
+      };
+      k = {
+        ...k!,
+        last_match: "qa",
+        state: {
+          ...k!.state,
+          court: null,
+          queue: [],
+          goals: { red: 0, blue: 0 },
+          goal_log: [],
+        },
+      };
+    } else throw Error("Unexpected live action " + p_action);
+    k = { ...k!, revision: k!.revision + 1 };
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(k),
+    });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Saltar", exact: true }).click();
+  await page
+    .getByRole("button", { name: "+ Crear Copa Afterwork", exact: true })
+    .click();
+  await page
+    .getByLabel("Nombre de la Copa", { exact: true })
+    .fill("Copa del lunes");
+  await page.getByLabel("Goles por partida", { exact: true }).selectOption("2");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Crear Copa", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Jugar esta Copa en la mesa" })
+    .click();
+  await page
+    .getByRole("button", { name: "Activar Copa en la mesa", exact: true })
+    .click();
+  await expect(
+    page.getByRole("region", { name: "Centro de competiciones" }),
+  ).toContainText("Copa del lunes");
+  await page
+    .getByRole("button", { name: /Modo tablet|Marcador de pared/ })
+    .click();
+  await page
+    .getByRole("button", { name: "Empezar partida", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Empezar", exact: true })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "Gestionar Liga y Copa Afterwork",
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole("button", { name: "Liga Mediodía", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Preparar la final del día" }).click();
+  await page
+    .getByRole("dialog", { name: "La final del día", exact: true })
+    .getByRole("button", { name: "Empezar final", exact: true })
+    .click();
+  await expect(page.locator(".competition-context")).toContainText(
+    "FINAL DE COPA",
+  );
+  await page.screenshot({
+    path: test.info().outputPath("cup-in-play.png"),
+    fullPage: true,
+  });
+  const scorer = page.getByLabel(`Gol de ${data.players[0].name}`, {
+    exact: true,
+  });
+  await scorer.click();
+  await expect(page.getByLabel("Goles Madrid", { exact: true })).toHaveText(
+    "1",
+  );
+  await scorer.click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirmar", exact: true })
+    .click();
+  await expect(
+    page.getByRole("region", { name: "Campeones de la Copa" }),
+  ).toContainText(data.players[0].name);
+  await expect(
+    page.getByRole("region", { name: "Campeones de la Copa" }),
+  ).toContainText(data.players[1].name);
+  await expect(
+    page.getByText("Faltan 4 para empezar.", { exact: true }),
+  ).not.toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath("cup-champions.png"),
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", {
+      name: "Gestionar Liga y Copa Afterwork",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Terminar Copa y volver a Liga" }),
+  ).toBeVisible();
+  expect(commands).toEqual([
+    "cup.create",
+    "cup.activate",
+    "start",
+    "cup.final",
+    "goal",
+    "goal",
+    "result",
+  ]);
+  await page
+    .getByRole("button", { name: "Terminar Copa y volver a Liga" })
+    .click();
+  await expect(
+    page.getByText("No hay partida en directo.", { exact: true }),
+  ).toBeVisible();
+});
 test("first opening shows recap, explains reset and remembers dismissal", async ({
   page,
 }) => {

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { CupChampions } from "./CupChampions";
 import type { ReactNode } from "react";
 import {
   ArrowLeftRight,
@@ -255,7 +256,7 @@ export function LiveMatch({
       )}
 
       {activeSeason?.rating_epoch && (
-        <p className="competition-context">
+        <p className={`competition-context ${cup ? "is-cup" : "is-league"}`}>
           {cup ? activeSeason.name : "Liga Mediodía"} ·{" "}
           {cup
             ? "Los resultados no cambian el MMR de Liga"
@@ -441,6 +442,8 @@ export function LiveMatch({
                 </div>
               )}
             </>
+          ) : activeSeason?.cup_result ? (
+            <CupChampions season={activeSeason} data={data} />
           ) : (
             <div className="panel live-waiting">
               <Clock size={40} />

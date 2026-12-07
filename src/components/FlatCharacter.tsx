@@ -12,11 +12,13 @@ export function FlatCharacter({
   items,
   mood,
   animate,
+  focus,
 }: {
   player: Player;
   items: string[];
   mood: CharacterMood;
   animate: boolean;
+  focus?: string;
 }) {
   const a = appearanceOf(player.appearance),
     [portrait, setPortrait] = useState<{
@@ -80,7 +82,16 @@ export function FlatCharacter({
       }
       data-mood={mood}
       data-animate={animate}
-      viewBox="0 0 272 512"
+      viewBox={
+        (
+          {
+            head: "38 0 196 240",
+            shirt: "42 178 188 190",
+            shorts: "65 305 142 128",
+            boots: "70 399 132 112",
+          } as Record<string, string>
+        )[focus ?? ""] ?? "0 0 272 512"
+      }
       role="img"
       aria-label={`Personaje de ${player.name} · vista ligera`}
     >

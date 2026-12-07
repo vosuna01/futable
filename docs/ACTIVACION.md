@@ -1,5 +1,13 @@
 # FutABLE · Activación de la liga real
 
+## 7 de diciembre de 2026 · Copa del día y marcador
+
+Aplicada `20261207102032_afterwork_table_and_trophies.sql` en `foogrwxbycncnifbwlpe`. Añade activación explícita de Copa en mesa, final con la mesa ocupada, compatibilidad del rol scoreboard con un ID de Liga retenido y trofeo automático al decidir la final. Los auxiliares anteriores y el publicador de trofeos quedan sin acceso para roles API.
+
+Verificación en Supabase mediante una liga temporal dentro de una transacción revertida: creación, activación, cuatro jugadores, final al mejor de 3, goles con ID anterior, publicación tras el parcial decisivo, retirada al deshacer, nueva publicación y cierre. La prueba terminó con `qa_rolled_back=true`.
+
+Antes y después: 522 partidas; huella de IDs/revisiones/estados `691688acde98006c709b3b63d2b0cc66`; huella de saldos `f3719592d0b885e129e916cf53aa055f`. No se asignó ningún premio retroactivo a la Copa cancelada. El firmware no está en el repositorio principal accesible: la prueba del ESP32 físico sigue pendiente de localizar su código.
+
 Activada el 31 de octubre de 2026 con Supabase PostgreSQL, Auth y Realtime.
 
 Actualización del 4 de diciembre de 2026: aplicada en producción la migración `20261203210000_bet_tickets.sql` (`ee7f35e`) desde el editor SQL con el rol `postgres`, comprobando antes que el SHA-256 del texto ejecutado coincidía con el del commit (`0264fa14…`). Crea `coin_tickets`, `coin_ticket_legs`, `coin_exclusions` y `coin_spins` con sus RLS, las funciones de cuotas y liquidación, y amplía `coins_command` y `coins_snapshot` renombrando las anteriores. No toca datos: las apuestas de `coin_bets` se siguen liquidando igual. Verificado después: las cuatro tablas y las nueve funciones existen. Vuelta atrás: restaurar el cuerpo de las funciones renombradas; las tablas nuevas quedan vacías mientras nadie apueste.

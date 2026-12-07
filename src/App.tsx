@@ -136,7 +136,7 @@ export default function App() {
     liveMatch.session,
     demo,
     liveUser,
-    page === "live" || tablet
+    page === "live" || page === "bets" || tablet
       ? liveMatch.session?.season_id || seasonId
       : seasonId,
     // Solo estas pantallas enseñan coins: el resto no necesita el resumen.
@@ -272,6 +272,19 @@ export default function App() {
         user={liveUser}
         online={online}
         onExit={() => openTablet(false)}
+        competitionControls={
+          data.league.competitions_enabled ? (
+            <CompetitionPanel
+              data={data}
+              selected={scopedData?.seasons.find((s) => s.status === "active")}
+              session={liveMatch.session}
+              onSelect={setSeasonId}
+              refresh={league.refresh}
+              refreshLive={liveMatch.refresh}
+              demo={demo}
+            />
+          ) : undefined
+        }
       />
     );
   const active = activeLeague(data),
@@ -281,6 +294,8 @@ export default function App() {
     ? data.players[0]
     : data.players.find((p) => p.account_id === league.session?.user.id);
   const allTime = seasonId === "all";
+  const bettingSeason =
+    data.seasons.find((s) => s.id === liveMatch.session?.season_id) ?? season;
   const rules = allTime ? defaultRules : season || defaultRules;
   // MMR beta: siempre sobre todas las temporadas. Un fallo nunca bloquea la app.
   let mmr: ReturnType<typeof recalculateMMR> | null = null,
@@ -603,7 +618,9 @@ export default function App() {
               replay={replay}
             />
           )}
-          <div className="season-selector">
+          <div
+            className={`season-selector ${season?.competition_kind === "cup" ? "is-cup" : "is-league"}`}
+          >
             <span className="season-dot" />
             <select
               aria-label="Temporada"
@@ -623,9 +640,13 @@ export default function App() {
             <span className="season-info">
               {allTime
                 ? "Reglas globales: ajuste 10/20 · mínimo 10 PJ"
-                : season?.status === "active"
-                  ? "TEMPORADA EN JUEGO"
-                  : "ARCHIVO DE TEMPORADA"}
+                : season?.competition_kind === "cup"
+                  ? season.status === "active"
+                    ? "COPA DEL DÍA · FINAL Y TROFEO"
+                    : "COPA FINALIZADA"
+                  : season?.status === "active"
+                    ? "TEMPORADA EN JUEGO"
+                    : "ARCHIVO DE TEMPORADA"}
             </span>
           </div>
           {!allTime &&
@@ -652,6 +673,19 @@ export default function App() {
               <ArrowRight size={18} />
             </button>
           )}
+          {data.league.competitions_enabled &&
+            (page === "home" || page === "live") && (
+              <CompetitionPanel
+                data={data}
+                selected={season}
+                session={liveMatch.session}
+                onSelect={setSeasonId}
+                refresh={league.refresh}
+                refreshLive={liveMatch.refresh}
+                onPlay={() => navigate("live")}
+                demo={demo}
+              />
+            )}
           {page === "live" && (
             <LiveMatch
               live={liveMatch}
@@ -684,6 +718,13 @@ export default function App() {
                 await league.refresh();
               }}
             />
+          )}
+          {page === "bets" && (
+            <p
+              className={`competition-context ${bettingSeason?.competition_kind === "cup" ? "is-cup" : "is-league"}`}
+            >
+              Bolsillo y apuestas · {bettingSeason?.name ?? "Liga Mediodía"}
+            </p>
           )}
           {page === "bets" && (
             <BetsWindow
@@ -816,16 +857,6 @@ export default function App() {
                     </div>
                   </div>
                 </section>
-              )}
-              {data.league.competitions_enabled && (
-                <CompetitionPanel
-                  data={data}
-                  selected={season}
-                  session={liveMatch.session}
-                  onSelect={setSeasonId}
-                  refresh={league.refresh}
-                  demo={demo}
-                />
               )}
               <div className="hero-grid">
                 <section className="panel leader-card">

@@ -5,7 +5,7 @@ Se conserva la identidad visual ABLE y el acceso actual. La activación cierra y
 ## Competiciones
 
 - **Liga Mediodía:** rey de la pista habitual, objetivo variable (normalmente 2 o 3). Clasificación principal por Elo de equipo: 1000 inicial, K 40 las primeras 10 partidas y 24 después. Para obtener puesto oficial hay que jugar en 3 días distintos de Madrid. Sin penalización por volumen.
-- **Copa Afterwork:** evento independiente creado por un administrador. Objetivo fijado tras su primer resultado, final marcada explícitamente por el organizador y pareja campeona propia. Puede cerrarse sin título conservando resultados si se cancela.
+- **Copa Afterwork:** evento independiente de un día creado por un administrador. Objetivo fijado tras su primer resultado, final marcada explícitamente por el organizador y pareja campeona propia. Una Copa con partidas válidas necesita final y trofeo; solo se puede cancelar si está vacía. Consulta [el recorrido completo](COPA-AFTERWORK.md).
 - **Tenis opcional en Copa:** series al mejor de 3, 5 o 7 parciales, manteniendo los cuatro jugadores. Se guardan parciales y estado de la serie; el último resultado puede deshacerse. La Liga nueva no ofrece tenis.
 - **MMR general:** Elo de Liga y Copas dentro de esta etapa. Sirve de referencia para las cuotas. El MMR de Liga solo usa partidas de Liga. Ambos se reinician en esta etapa.
 - Una sola sesión activa por mesa. Cambiar el filtro del historial nunca cambia la competición de una sesión ya abierta. Cada partida conserva su competición, objetivo y sesión de origen.

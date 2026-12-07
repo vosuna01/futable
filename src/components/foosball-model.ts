@@ -31,8 +31,8 @@ export async function foosballModel(
       color,
       metalness,
       roughness,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.22,
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.36,
     });
     materials.add(m);
     return m;
@@ -98,7 +98,11 @@ export async function foosballModel(
   // Portraits already contain their lighting; avoid a glossy band under the chin.
   const neckMaterial =
     a.face === "real"
-      ? new T.MeshBasicMaterial({ color: a.skin, vertexColors: true })
+      ? new T.MeshBasicMaterial({
+          color: a.skin,
+          vertexColors: true,
+          toneMapped: false,
+        })
       : skin;
   if (neckMaterial !== skin) materials.add(neckMaterial);
   const neckGeometry = new T.LatheGeometry(
@@ -124,21 +128,33 @@ export async function foosballModel(
   const collar = mesh(
     figure,
     new T.TorusGeometry(0.14, 0.021, 12, 48),
-    trim,
+    kit,
     0,
-    1.945,
+    1.995,
     0,
   );
   collar.rotation.x = Math.PI / 2;
   collar.scale.z = 0.75;
   // No sleeves, shoulders-as-arms, fingers or articulated legs: these are painted solid parts.
-  mesh(
-    figure,
-    new RoundedBoxGeometry(0.65, 0.3, 0.36, 5, 0.05),
+  // Continuous moulded sections keep the joined-leg silhouette without the
+  // stacked rectangular blocks of the first prototype.
+  const mould = (profile: number[][], mat: T.Material) => {
+    const g = new T.LatheGeometry(
+      profile.map(([r, y]) => new T.Vector2(r, y)),
+      64,
+    );
+    g.scale(1, 1, 0.65);
+    return mesh(figure, g, mat);
+  };
+  mould(
+    [
+      [0.26, 0.81],
+      [0.3, 0.82],
+      [0.325, 0.86],
+      [0.325, 1.065],
+      [0.31, 1.095],
+    ],
     shorts,
-    0,
-    0.96,
-    0,
   );
   const seam = mesh(
     figure,
@@ -160,21 +176,23 @@ export async function foosballModel(
         0.98,
         0.17,
       );
-  mesh(
-    figure,
-    new RoundedBoxGeometry(0.52, 0.22, 0.3, 4, 0.038),
+  mould(
+    [
+      [0.246, 0.58],
+      [0.25, 0.62],
+      [0.258, 0.77],
+      [0.267, 0.83],
+    ],
     skin,
-    0,
-    0.7,
-    0,
   );
-  mesh(
-    figure,
-    new RoundedBoxGeometry(0.51, 0.34, 0.3, 4, 0.035),
+  mould(
+    [
+      [0.236, 0.25],
+      [0.249, 0.28],
+      [0.249, 0.56],
+      [0.246, 0.6],
+    ],
     trim,
-    0,
-    0.43,
-    0,
   );
   mesh(
     figure,
@@ -291,11 +309,32 @@ export async function foosballModel(
     transparent: true,
     depthWrite: false,
     side: T.FrontSide,
+    toneMapped: false,
   });
   materials.add(portraitMaterial);
+  // A gently curved relief, rather than a flat card: its lower edge meets the
+  // neck surface, while cheeks retain depth when the figurine turns slightly.
+  const portraitGeometry = new T.PlaneGeometry(
+    (272 * 3.1) / 512,
+    (205 * 3.1) / 512,
+    32,
+    24,
+  );
+  const portraitVertices = portraitGeometry.getAttribute("position");
+  const portraitHeight = (205 * 3.1) / 512;
+  for (let i = 0; i < portraitVertices.count; i++) {
+    const x = portraitVertices.getX(i),
+      v = portraitVertices.getY(i) / portraitHeight + 0.5;
+    portraitVertices.setZ(
+      i,
+      0.065 * Math.max(0, 1 - (x / 0.6) ** 2) * Math.sin(v * Math.PI) -
+        0.018 * (1 - v),
+    );
+  }
+  portraitGeometry.computeVertexNormals();
   const portrait = mesh(
     figure,
-    new T.PlaneGeometry((272 * 3.1) / 512, (205 * 3.1) / 512),
+    portraitGeometry,
     portraitMaterial,
     0,
     3.15 - (205 * 3.1) / 1024,

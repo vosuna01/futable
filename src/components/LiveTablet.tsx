@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeftRight,
   CheckCircle2,
@@ -48,6 +48,7 @@ import { characterFor } from "../domain/characters";
 import { preloadCharacter } from "./PlayerCharacter";
 import { CharacterOutfit } from "./CharacterOutfit";
 import { GoalCelebration } from "./GoalCelebration";
+import { CupChampions } from "./CupChampions";
 const postNames = { defender: "Defensa", forward: "Delantero" } as const;
 const shortPost = { defender: "DEF", forward: "DEL" } as const;
 /** Madrid on the left and Barça on the right, as everywhere else. */
@@ -65,6 +66,7 @@ export function LiveTablet({
   user,
   online,
   onExit,
+  competitionControls,
 }: {
   live: ReturnType<typeof useLiveSession>;
   data: Snapshot;
@@ -72,9 +74,15 @@ export function LiveTablet({
   user: string;
   online: boolean;
   onExit: () => void;
+  competitionControls?: ReactNode;
 }) {
   const { session } = live;
   const state: LiveState | null = session?.state ?? null;
+  const [managingCompetition, setManagingCompetition] = useState(false);
+  useEffect(
+    () => setManagingCompetition(false),
+    [session?.season_id, state?.cup_final],
+  );
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
@@ -331,6 +339,16 @@ export function LiveTablet({
           <Radio size={22} /> FutABLE ·{" "}
           {cup ? activeSeason?.name : "Liga Mediodía"}
         </span>
+        {competitionControls && (
+          <button
+            className="tablet-icon"
+            aria-label="Gestionar Liga y Copa Afterwork"
+            title="Gestionar Liga y Copa Afterwork"
+            onClick={() => setManagingCompetition(true)}
+          >
+            <Trophy />
+          </button>
+        )}
         {state && (
           <button
             className="tablet-target"
@@ -404,13 +422,27 @@ export function LiveTablet({
       )}
 
       {activeSeason?.rating_epoch && (
-        <p className="competition-context">
+        <p className={`competition-context ${cup ? "is-cup" : "is-league"}`}>
           {cup ? activeSeason.name : "Liga Mediodía"} ·{" "}
           {cup
             ? "Los resultados no cambian el MMR de Liga"
             : "MMR de Liga · inicio en 1000"}
           {state?.cup_final ? " · FINAL DE COPA" : ""}
         </p>
+      )}
+      {managingCompetition && (
+        <Modal
+          title="Competiciones de la mesa"
+          onClose={() => setManagingCompetition(false)}
+        >
+          {competitionControls}
+          <button
+            className="primary"
+            onClick={() => setManagingCompetition(false)}
+          >
+            Volver al marcador
+          </button>
+        </Modal>
       )}
       {live.loading ? (
         <p className="tablet-empty">Buscando la sesión…</p>
@@ -550,6 +582,8 @@ export function LiveTablet({
                 </section>
               ))}
             </main>
+          ) : activeSeason?.cup_result ? (
+            <CupChampions season={activeSeason} data={data} />
           ) : (
             <div className="tablet-empty">
               {state.last_series && (
@@ -863,7 +897,10 @@ export function LiveTablet({
                   void run(
                     "result",
                     { winner: finished },
-                    `Gana ${teamNames[finished]}. Siguiente partida.`,
+                    state.cup_final &&
+                      (!state.series || winsSeries(state, finished))
+                      ? "Copa decidida. Trofeo para los campeones."
+                      : `Gana ${teamNames[finished]}. Siguiente partida.`,
                   )
                 }
               >
@@ -899,7 +936,10 @@ export function LiveTablet({
                 void run(
                   "result",
                   { winner },
-                  `Gana ${teamNames[winner]}. Entra la siguiente pareja.`,
+                  state.cup_final &&
+                    (!state.series || winsSeries(state, winner))
+                    ? "Copa decidida. Trofeo para los campeones."
+                    : `Gana ${teamNames[winner]}. Entra la siguiente pareja.`,
                 );
               }}
             >

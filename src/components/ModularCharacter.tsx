@@ -132,7 +132,7 @@ export default function ModularCharacter({
         shorts: [0.94, 1.1],
         boots: [0.26, 0.8],
         hands: [1.36, 2.1],
-        head: [2.5, 1.45],
+        head: [2.48, 1.95],
       };
       const [center, height] =
           framing[focus ?? ""] ??
@@ -321,6 +321,7 @@ export default function ModularCharacter({
         items={items}
         mood={mood}
         animate={animate}
+        focus={focus}
       />
     );
   return (
