@@ -4,13 +4,13 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-07-marcador-sin-bloqueos",
+  id: "2026-12-09-recuperar-conexion",
   title: "Novedades de FutABLE",
   items: [
     {
       icon: "⚡",
-      title: "El marcador sigue a lo suyo",
-      text: "Los goles confirmados liberan los botones sin esperar a la clasificación. El resumen anterior ya no frena el marcador y renovar tu sesión conserva la pantalla.",
+      title: "Una conexión cortada ya no te deja esperando",
+      text: "Si una respuesta se queda a medias, la app avisa y libera los controles a los 15 segundos. Puedes reintentar el mismo gol sin anotarlo dos veces.",
     },
     {
       icon: "🏆",

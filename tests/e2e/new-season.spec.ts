@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { createServer } from "node:http";
 import { createDemo } from "../../src/demo/data";
 import { COSMETICS } from "../../src/domain/cosmetics";
 import {
@@ -12,6 +13,11 @@ import {
 import type { Season } from "../../src/domain/types";
 const user = "91000000-0000-4000-8000-000000000001";
 async function setup(page: Page, retiredOwned = false) {
+  // Fixture tokens must never open production Realtime connections.
+  await page.routeWebSocket(
+    "wss://foogrwxbycncnifbwlpe.supabase.co/**",
+    () => {},
+  );
   // The fake Auth fixture must not open real production Realtime connections.
   await page.routeWebSocket(
     "wss://foogrwxbycncnifbwlpe.supabase.co/**",
@@ -319,6 +325,118 @@ test("confirmed goals stay usable while the League refresh is stalled, and pendi
   } finally {
     releaseGoal();
     releaseLeague();
+  }
+});
+
+test("an interrupted goal response unlocks the tablet and retries without scoring twice", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const { data } = await setup(page);
+  let k: LiveSession = {
+    id: "95000000-0000-4000-8000-000000000003",
+    league_id: data.league.id,
+    season_id: data.seasons[0].id,
+    owner_id: user,
+    status: "active",
+    revision: 1,
+    state: startCourt(
+      join(
+        emptyState(),
+        data.players.slice(0, 4).map((p) => p.id),
+      ),
+      {
+        red: { defender: data.players[0].id, forward: data.players[1].id },
+        blue: { defender: data.players[2].id, forward: data.players[3].id },
+      },
+    ),
+    last_match: null,
+    last_before: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+  const attempts: Record<string, unknown>[] = [];
+  // A real HTTP response delivers headers and half its JSON, then stops.
+  // Route.fulfill cannot reproduce a stalled response body.
+  const server = createServer((req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Headers", "*");
+    if (req.method === "OPTIONS") {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+    let body = "";
+    req.on("data", (part) => {
+      body += part;
+    });
+    req.on("end", () => {
+      const { p_input } = JSON.parse(body);
+      attempts.push(p_input);
+      k = {
+        ...k,
+        revision: k.revision + 1,
+        state: scoreGoal(k.state, p_input.team, p_input.delta, p_input.player),
+      };
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.write('{"revision":');
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = (server.address() as { port: number }).port;
+  await page.addInitScript((port) => {
+    const send = window.fetch.bind(window);
+    let first = true;
+    window.fetch = (input, init) => {
+      if (first && String(input).endsWith("/rpc/live_session_command")) {
+        first = false;
+        return send(`http://127.0.0.1:${port}/partial`, init);
+      }
+      return send(input, init);
+    };
+  }, port);
+  await page.route("**/rest/v1/live_sessions?*", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(
+        route.request().url().includes("eq.closed") ? null : k,
+      ),
+    }),
+  );
+  await page.route("**/rest/v1/rpc/live_session_command", async (route) => {
+    const { p_input } = route.request().postDataJSON();
+    attempts.push(p_input);
+    // The operation was saved before its first response got lost.
+    expect(p_input).toEqual(attempts[0]);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(k),
+    });
+  });
+  try {
+    await page.goto("/?tablet");
+    const scorer = page.getByLabel(`Gol de ${data.players[0].name}`, {
+      exact: true,
+    });
+    await expect(scorer).toBeEnabled();
+    await scorer.click();
+    await expect(scorer).toBeDisabled();
+    await expect(
+      page.getByText(/La conexión ha tardado demasiado/),
+    ).toBeVisible({ timeout: 20000 });
+    await expect(scorer).toBeEnabled();
+    await scorer.click();
+    await expect(scorer).toBeEnabled();
+    await expect(page.getByLabel("Goles Madrid", { exact: true })).toHaveText(
+      "1",
+    );
+    expect(attempts).toHaveLength(2);
+    expect(k.state.goal_log).toHaveLength(1);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
 

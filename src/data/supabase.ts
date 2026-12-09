@@ -28,25 +28,42 @@ export const emailDeliveryEnabled =
  * el móvil cambiando de wifi a datos) deja su promesa sin resolver, y con
  * ella el cerrojo que impide pisar una operación con la siguiente: la app se
  * queda colgada, sin recargar y sin dejar apuntar más goles hasta reiniciarla.
- * Cortando a los 15 segundos, el error se ve, el cerrojo se suelta y el
- * siguiente intento funciona. Los websockets de Realtime no pasan por aquí.
+ * El límite incluye descargar el cuerpo: recibir las cabeceras no significa
+ * haber recibido el resultado. Los websockets de Realtime no pasan por aquí.
  */
 export const DEADLINE = 15000;
-export function withDeadline(send: typeof fetch, wait = DEADLINE): typeof fetch {
+export function withDeadline(
+  send: typeof fetch,
+  wait = DEADLINE,
+): typeof fetch {
   return async (input, init) => {
     const abort = new AbortController();
+    const caller =
+      init?.signal ?? (input instanceof Request ? input.signal : undefined);
+    const cancel = () => abort.abort(caller?.reason);
+    if (caller?.aborted) cancel();
+    else caller?.addEventListener("abort", cancel, { once: true });
     const timer = setTimeout(() => abort.abort(), wait);
-    init?.signal?.addEventListener("abort", () => abort.abort(), {
-      once: true,
-    });
     try {
-      return await send(input, { ...init, signal: abort.signal });
+      const response = await send(input, { ...init, signal: abort.signal });
+      if (!response.body) return response;
+      // Supabase consumes complete JSON responses. Buffer them within the same
+      // deadline so a stalled body cannot leave its caller's lock held forever.
+      const body = await response.arrayBuffer();
+      return new Response(body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
     } catch (e) {
-      if (abort.signal.aborted && !init?.signal?.aborted)
-        throw new Error("La conexión ha tardado demasiado. Vuelve a intentarlo");
+      if (abort.signal.aborted && !caller?.aborted)
+        throw new Error(
+          "La conexión ha tardado demasiado. Vuelve a intentarlo",
+        );
       throw e;
     } finally {
       clearTimeout(timer);
+      caller?.removeEventListener("abort", cancel);
     }
   };
 }
