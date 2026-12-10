@@ -107,6 +107,18 @@ select * from public.match_scorers order by match_id desc limit 5;
 
 **Vuelta atrás.** Revertir el código no deshace la migración. Para volver al comportamiento de la 007, aplicad de nuevo el cuerpo de `007_live_queue_guards.sql` y la `check_live` de la 006. Las sesiones con `goal_log` siguen siendo válidas, porque la 007 ignora esa clave. Antes de restaurar la restricción `role in ('admin','player')`, quitad el rol `scoreboard`. La tabla `match_scorers` puede quedarse.
 
+## Estado del marcador físico en la barra
+
+La barra superior muestra un chip con el estado de la placa ESP32 (`ScoreboardChip`, `useScoreboardStatus`, `src/domain/scoreboard-status.ts`):
+
+- **Marcador conectado** (verde) o **WiFi débil** (ámbar, por debajo de −75 dBm): llegó un latido hace menos de 15 s.
+- **Sin señal desde hh:mm** (rojo): tres latidos perdidos.
+- **Buscando marcador…** / **no detectado**: ningún latido en los primeros 20 s tras abrir la tablet (la tablet funciona igual sin placa).
+
+Al tocarlo: hora del último aviso, señal WiFi, tiempo encendida, goles pendientes de enviar, versión del firmware y último error.
+
+La placa envía cada 5 s un `POST /realtime/v1/api/broadcast` al tema público `scoreboard:<league_id>`, evento `heartbeat`. **No escribe en la base de datos ni necesita migración**; tampoco toca `live_session_command`. El canal es público: cualquiera con la clave publicable y el UUID de la liga podría falsear el chip, pero nunca tocar datos. Si hiciera falta, se puede pasar a canal privado con una política en `realtime.messages`. En la demostración no aparece.
+
 ## Compatibilidad con el marcador físico (ESP32)
 
 `goal {team, delta}`, `result {winner}` y `start {lineup}` aceptan exactamente lo mismo que antes, con `team` blue = Barça y red = Madrid. El firmware no cambia. Sus goles quedan sin goleador y la tablet puede atribuir los suyos en la misma partida.

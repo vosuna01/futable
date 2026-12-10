@@ -17,6 +17,8 @@ import {
   X,
 } from "lucide-react";
 import type { useLiveSession } from "../data/useLiveSession";
+import { useScoreboardStatus } from "../data/useScoreboardStatus";
+import { ScoreboardChip } from "./ScoreboardChip";
 import {
   playFinal,
   playGoal,
@@ -77,6 +79,7 @@ export function LiveTablet({
   competitionControls?: ReactNode;
 }) {
   const { session } = live;
+  const scoreboard = useScoreboardStatus(data.league.id, demo);
   const state: LiveState | null = session?.state ?? null;
   const [managingCompetition, setManagingCompetition] = useState(false);
   useEffect(
@@ -373,6 +376,7 @@ export function LiveTablet({
           <i />
           {demo ? "Demostración" : online ? "Conectado" : "Sin conexión"}
         </span>
+        {scoreboard && <ScoreboardChip status={scoreboard} />}
         <button
           className="tablet-icon"
           onClick={toggleSound}

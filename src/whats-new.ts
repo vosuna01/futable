@@ -4,9 +4,14 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-09-recuperar-conexion",
+  id: "2026-12-10-estado-marcador",
   title: "Novedades de FutABLE",
   items: [
+    {
+      icon: "🔌",
+      title: "La tablet sabe si el marcador de botones está vivo",
+      text: "Arriba verás «Marcador conectado» o desde qué hora no da señal. Tócalo para ver el WiFi de la placa y si le quedan goles por enviar.",
+    },
     {
       icon: "⚡",
       title: "Una conexión cortada ya no te deja esperando",
@@ -21,11 +26,6 @@ export const WHATS_NEW = {
       icon: "📍",
       title: "Siempre sabes qué se está jugando",
       text: "El centro de competiciones distingue Liga y Copa, explica cómo jugarlas y permite cambiar la mesa. También en tablet.",
-    },
-    {
-      icon: "🎨",
-      title: "Un muñeco más cuidado",
-      text: "Cuerpo moldeado más continuo, materiales menos brillantes y caras con relieve suave, cuello y colores mejor unidos. Mantiene su forma de futbolín sin brazos.",
     },
   ],
 } as const;

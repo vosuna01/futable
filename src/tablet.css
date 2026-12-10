@@ -762,3 +762,59 @@
 .tablet-notice {
   pointer-events: none;
 }
+
+/* Estado del marcador ESP32 (latidos por Realtime Broadcast). */
+.scoreboard-chip-wrap {
+  position: relative;
+}
+.scoreboard-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: clamp(36px, calc(var(--u) * 6.5), 52px);
+  padding: 0 calc(var(--u) * 1.6);
+  border: 1px solid #3c3360;
+  border-radius: 999px;
+  background: #241d40;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(12px, calc(var(--u) * 1.9), 16px);
+  white-space: nowrap;
+}
+.scoreboard-chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #8b86a3;
+}
+.scoreboard-chip.ok i {
+  background: #b0ca62;
+  box-shadow: 0 0 0 4px #b0ca6233;
+}
+.scoreboard-chip.weak i {
+  background: #f2b84b;
+}
+.scoreboard-chip.lost {
+  border-color: #f28b6b;
+  color: #ffd9cc;
+}
+.scoreboard-chip.lost i {
+  background: #f28b6b;
+}
+.scoreboard-detail {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 6px;
+  min-width: 240px;
+  max-width: 320px;
+  padding: 14px 16px;
+  border: 1px solid #3c3360;
+  border-radius: 14px;
+  background: #1a1530;
+  font-size: 14px;
+  white-space: normal;
+  box-shadow: 0 12px 30px #0006;
+}
