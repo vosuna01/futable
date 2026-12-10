@@ -50,6 +50,10 @@
 #define RETRY_MS           10000   // reintento si falla el login o la web no responde
 #define DATA_REFRESH_MS    600000  // releer temporada y jugadores cada 10 min
 #define HTTP_TIMEOUT_MS    8000
+// Señal de vida para la tablet («Marcador conectado»). Solo se envía con la
+// sesión iniciada y nunca retrasa un gol: si falla, espera al siguiente.
+#define HEARTBEAT_MS       5000
+#define FW_VERSION         "2026-12-10"
 #define DEFAULT_TARGET     3       // goles para ganar si ni la sesión ni la temporada lo indican
 #define MAX_PLAYERS        128     // jugadores de la liga que se guardan para los nombres
 // 1 = no verificar el certificado HTTPS (SOLO para depurar si falla la conexión).

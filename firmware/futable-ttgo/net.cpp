@@ -108,9 +108,10 @@ String newUuid() {
 }
 
 // ---------------------------------------------------------------- HTTP
-int request(bool post, const String& path, const String& body, String& resp, bool auth) {
+int request(bool post, const String& path, const String& body, String& resp, bool auth,
+            uint32_t timeoutMs = HTTP_TIMEOUT_MS) {
   http.setReuse(true);                 // mantiene la conexión TLS abierta: mucho más rápido
-  http.setTimeout(HTTP_TIMEOUT_MS);
+  http.setTimeout(timeoutMs);
   if (!http.begin(tls, String(SUPABASE_URL) + path)) return -100;
   http.addHeader("apikey", SUPABASE_ANON_KEY);
   http.addHeader("Content-Type", "application/json");
@@ -390,6 +391,34 @@ void exec(const Cmd& c) {
   setNote("Sin respuesta de la web");
 }
 
+// ---------------------------------------------------------------- señal de vida
+// La tablet muestra «Marcador conectado» con estos latidos. Van por Realtime
+// Broadcast (REST): no escriben en la base de datos ni necesitan migración.
+// Plazo corto y sin reintentos: un latido perdido no importa, un gol sí.
+uint32_t lastBeat = 0;
+
+void heartbeat() {
+  lastBeat = millis();
+  LiveView v;
+  lock(); v = V; unlock();
+  JsonDocument b;
+  JsonObject m = b["messages"].to<JsonArray>().add<JsonObject>();
+  m["topic"] = "scoreboard:" + leagueId;
+  m["event"] = "heartbeat";
+  JsonObject p = m["payload"].to<JsonObject>();
+  p["fw"] = FW_VERSION;
+  p["rssi"] = WiFi.RSSI();
+  p["uptime"] = millis() / 1000;
+  p["pending"] = inflight.load();
+  p["heap"] = ESP.getFreeHeap();
+  p["err"] = v.err;
+  String body, resp;
+  serializeJson(b, body);
+  int code = request(true, "/realtime/v1/api/broadcast", body, resp, true, 2000);
+  if (code == 401) token = "";       // el siguiente ciclo vuelve a iniciar sesión
+  else if (code < 200 || code >= 300) Serial.printf("[net] Latido: HTTP %d %s\n", code, apiMessage(resp).c_str());
+}
+
 // ---------------------------------------------------------------- WiFi (diagnóstico)
 const char* wifiReason(uint8_t r) {
   switch (r) {
@@ -561,7 +590,9 @@ void task(void*) {
     if (millis() - lastPoll >= POLL_MS) {
       fetchSession();
       lastPoll = millis();
+      continue;                          // vuelve a mirar la cola antes del latido
     }
+    if (millis() - lastBeat >= HEARTBEAT_MS && uxQueueMessagesWaiting(cmdQ) == 0) heartbeat();
     xQueuePeek(cmdQ, &c, pdMS_TO_TICKS(50));   // despierta en cuanto haya una pulsación
   }
 }

@@ -68,6 +68,7 @@ Una tarea en segundo plano inicia sesión en Supabase, lee la liga, la temporada
 - La placa ya no envía `start` ni `result`.
 - El monitor serie (115200) muestra cada paso con el prefijo `[net]`.
 
+- **Señal de vida:** cada `HEARTBEAT_MS` (5 s), con la sesión iniciada y sin goles en cola, envía un latido (`fw`, `rssi`, `uptime`, `pending`, `heap`, `err`) por Realtime Broadcast (`/realtime/v1/api/broadcast`, tema `scoreboard:<league_id>`). La tablet lo muestra como «Marcador conectado». Plazo de 2 s y sin reintentos: nunca retrasa un gol. `FW_VERSION` en `config.h` identifica la versión flasheada.
 - **Liga y Copa a la vez:** la placa usa la temporada de la **sesión de la mesa** (`live_sessions.season_id`) para sus comandos y para los goles para ganar, y la relee si la mesa pasa de Liga a Copa (ver `docs/COPA-AFTERWORK.md`).
 
 Hay una versión anterior (registro manual con teclado 4x4 y números de jugador) que no está en este repositorio.
