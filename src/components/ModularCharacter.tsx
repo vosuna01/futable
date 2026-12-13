@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import {
   characterFor,
   characterExpression,
@@ -17,10 +16,7 @@ import { portraitSkin, softenPortraitNeck } from "./portrait-blend";
 
 type View = { draw: (time: number) => void; visible: boolean };
 const views = new Set<View>();
-// Studio reflections shared by every view: generated once per WebGL context.
 let renderer: T.WebGLRenderer | undefined,
-  studio: T.Texture | undefined,
-  shadow: T.Texture | undefined,
   raf = 0,
   last = 0;
 function acquire() {
@@ -36,9 +32,6 @@ function acquire() {
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
-    const pmrem = new T.PMREMGenerator(renderer);
-    studio = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
   }
   if (!raf) {
     const tick = (time: number) => {
@@ -56,8 +49,6 @@ function release(view: View) {
   if (!views.size) {
     cancelAnimationFrame(raf);
     raf = 0;
-    studio?.dispose();
-    studio = undefined;
     renderer?.dispose();
     renderer = undefined;
   }
@@ -129,35 +120,7 @@ export default function ModularCharacter({
       }
       const scene = new T.Scene();
       scene.add(model.root);
-      // Lacquered plastic needs something to reflect; the hemisphere is dimmed to keep the same overall exposure.
-      scene.environment = studio ?? null;
-      scene.environmentIntensity = 0.4;
-      scene.add(new T.HemisphereLight("#fff8ea", "#72809a", 1.35));
-      // Soft contact shadow under the base so the figure sits on the floor.
-      if (!shadow) {
-        const c = document.createElement("canvas");
-        c.width = c.height = 128;
-        const g = c.getContext("2d")!,
-          grad = g.createRadialGradient(64, 64, 8, 64, 64, 64);
-        grad.addColorStop(0, "rgba(8,6,20,0.55)");
-        grad.addColorStop(0.55, "rgba(8,6,20,0.22)");
-        grad.addColorStop(1, "rgba(8,6,20,0)");
-        g.fillStyle = grad;
-        g.fillRect(0, 0, 128, 128);
-        shadow = new T.CanvasTexture(c);
-      }
-      const contactGeometry = new T.PlaneGeometry(2.2, 1.1),
-        contactMaterial = new T.MeshBasicMaterial({
-          map: shadow,
-          transparent: true,
-          depthWrite: false,
-          toneMapped: false,
-        }),
-        contact = new T.Mesh(contactGeometry, contactMaterial);
-      contact.rotation.x = -Math.PI / 2;
-      contact.position.y = -0.05;
-      contact.renderOrder = -1;
-      scene.add(contact);
+      scene.add(new T.HemisphereLight("#fff8ea", "#72809a", 1.7));
       const light = new T.DirectionalLight("#fff4dd", 2.5);
       light.position.set(-3, 5, 5);
       scene.add(light);
@@ -341,8 +304,6 @@ export default function ModularCharacter({
         release(view);
         model.dispose();
         texture.dispose();
-        contactGeometry.dispose();
-        contactMaterial.dispose();
       };
     };
     void boot().catch(() => {
