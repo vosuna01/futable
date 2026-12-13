@@ -4,13 +4,13 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-11-tienda-ordenada",
+  id: "2026-12-13-tienda-y-muneco",
   title: "Novedades de FutABLE",
   items: [
     {
       icon: "🛍️",
       title: "La tienda va al grano",
-      text: "El catálogo aparece primero y los efectos de luz se ven bien. Cara, pelo y equipación están ahora en la pestaña «Mi muñeco».",
+      text: "El catálogo aparece primero y los efectos de luz se ven bien. Cara, pelo y equipación están en «Mi muñeco», y tu figura brilla y proyecta sombra.",
     },
     {
       icon: "🔌",
