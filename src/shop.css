@@ -1248,3 +1248,97 @@
     animation: none;
   }
 }
+/* Miniaturas: todas sobre el mismo escenario oscuro del probador, así los efectos de luz se ven. */
+.wardrobe .shop-item-art {
+  background:
+    radial-gradient(ellipse at 50% 62%, #34405a 0%, transparent 62%),
+    linear-gradient(155deg, #282043, #17162c);
+}
+.wardrobe .shop-item.signature .shop-item-art {
+  background:
+    radial-gradient(ellipse at 50% 60%, #5b4a24 0%, transparent 62%),
+    linear-gradient(155deg, #2b2240, #17162c);
+}
+.wardrobe .shop-item-art > .character-accessories {
+  filter: drop-shadow(0 10px 10px #00000055);
+}
+.wardrobe .shop-item[data-item="aura"] .shop-item-art > .character-accessories,
+.wardrobe .shop-item[data-item="spark"] .shop-item-art > .character-accessories,
+.wardrobe
+  .shop-item[data-item="orbit-cordoba"]
+  .shop-item-art
+  > .character-accessories {
+  filter: drop-shadow(0 0 10px #7ddcca99) brightness(1.25);
+}
+.wardrobe-item-number {
+  color: #9a94b8;
+}
+.wardrobe-item-label {
+  color: #b0ca62;
+}
+.signature .wardrobe-item-label {
+  color: #e2c46f;
+}
+.wardrobe-item-halo {
+  border-color: #ffffff12;
+}
+.signature .wardrobe-item-halo {
+  border-color: #e2c46f26;
+}
+/* Nota de premios VIP: una línea al final del catálogo. */
+.wardrobe .wardrobe-vip {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 20px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #eadfbf;
+  border-radius: 14px;
+  background: #fbf7ec;
+  color: #5d5640;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.wardrobe .wardrobe-vip svg {
+  flex: none;
+  margin-top: 2px;
+  color: #b08a2e;
+}
+.wardrobe .wardrobe-vip b {
+  color: #21193c;
+}
+/* Móvil: cabecera compacta para que el probador entre entero sobre la barra de navegación. */
+@media (max-width: 700px) {
+  .wardrobe .wardrobe-heading {
+    align-items: center;
+    margin: 0 0 14px;
+  }
+  .wardrobe .wardrobe-heading h1 {
+    font-size: 26px;
+    letter-spacing: -1px;
+    margin: 6px 0 0;
+  }
+  .wardrobe .wardrobe-heading p {
+    display: none;
+  }
+  .wardrobe .wardrobe-wallet {
+    padding: 9px 12px;
+  }
+  .wardrobe .wardrobe-wallet > strong {
+    font-size: 22px;
+  }
+  .wardrobe .wardrobe-wallet > small {
+    display: none;
+  }
+  .wardrobe {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+}
+.wardrobe .shop-item[data-reward="true"] .shop-item-art {
+  background:
+    radial-gradient(ellipse at 50% 60%, #5b4a24 0%, transparent 62%),
+    linear-gradient(155deg, #2b2240, #17162c);
+}
+.wardrobe-tabs button {
+  white-space: nowrap;
+}

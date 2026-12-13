@@ -888,6 +888,7 @@ test("edits a free modular character and restores the appearance after reload", 
     .first()
     .click();
   await page.getByRole("button", { name: /Vestuario · Personalizar/ }).click();
+  await page.getByRole("button", { name: "Mi muñeco", exact: true }).click();
   const editor = page.getByRole("region", { name: "Editor de personaje" });
   await editor
     .getByRole("button", { name: "Crear mi rostro", exact: true })
@@ -919,6 +920,7 @@ test("edits a free modular character and restores the appearance after reload", 
     .first()
     .click();
   await page.getByRole("button", { name: /Vestuario · Personalizar/ }).click();
+  await page.getByRole("button", { name: "Mi muñeco", exact: true }).click();
   await editor.getByRole("button", { name: "Pelo", exact: true }).click();
   await expect(
     editor.getByRole("button", { name: "Recogido", exact: true }),
@@ -1007,6 +1009,7 @@ test("keeps the equipped modular appearance visible without WebGL", async ({
     .click();
   await page.getByRole("button", { name: /Vestuario · Personalizar/ }).click();
   await expect(page.locator(".shop-character .flat-character")).toBeVisible();
+  await page.getByRole("button", { name: "Mi muñeco", exact: true }).click();
   const editor = page.getByRole("region", { name: "Editor de personaje" });
   await editor.getByRole("button", { name: "Equipación", exact: true }).click();
   await editor.getByRole("button", { name: "Camiseta 4", exact: true }).click();

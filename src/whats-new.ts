@@ -4,9 +4,14 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-10-estado-marcador",
+  id: "2026-12-11-tienda-ordenada",
   title: "Novedades de FutABLE",
   items: [
+    {
+      icon: "🛍️",
+      title: "La tienda va al grano",
+      text: "El catálogo aparece primero y los efectos de luz se ven bien. Cara, pelo y equipación están ahora en la pestaña «Mi muñeco».",
+    },
     {
       icon: "🔌",
       title: "La tablet sabe si el marcador de botones está vivo",
@@ -21,11 +26,6 @@ export const WHATS_NEW = {
       icon: "🏆",
       title: "Una Copa, una final, dos campeones",
       text: "Activa la Copa, jugad las previas y preparad la final a 0–0. El trofeo llega a las vitrinas al confirmar la victoria, también en tenis.",
-    },
-    {
-      icon: "📍",
-      title: "Siempre sabes qué se está jugando",
-      text: "El centro de competiciones distingue Liga y Copa, explica cómo jugarlas y permite cambiar la mesa. También en tablet.",
     },
   ],
 } as const;

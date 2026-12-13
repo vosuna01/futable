@@ -18,6 +18,7 @@ import {
   X,
   ArrowUpRight,
   Shirt,
+  UserRound,
 } from "lucide-react";
 import { characterFor, type CharacterMood } from "../domain/characters";
 import { appearanceOf, type Appearance } from "../domain/appearance";
@@ -88,6 +89,7 @@ export function Shop({
     read = useRef(0);
   const [filter, setFilter] = useState("all"),
     [collection, setCollection] = useState(false),
+    [editing, setEditing] = useState(false),
     [mood, setMood] = useState<CharacterMood>("idle"),
     [expanded, setExpanded] = useState(false);
   const [poseKey, setPoseKey] = useState(0);
@@ -436,51 +438,6 @@ export function Shop({
               <small>/{catalog.length} tuyos</small>
             </span>
           </div>
-          <label className="wardrobe-inspect">
-            Revisa cada detalle
-            <select
-              aria-label="Vista del probador"
-              value={detail}
-              onChange={(e) => {
-                setDetail(e.target.value);
-                setMood("idle");
-              }}
-            >
-              <option value="">Cuerpo completo</option>
-              <option value="head">Cara y cuello</option>
-              <option value="shirt">Equipación</option>
-              <option value="boots">Botas</option>
-            </select>
-            <small>
-              Arrastra el muñeco para girarlo. Amplía la vista para revisar tu
-              conjunto antes de guardarlo.
-            </small>
-          </label>
-          <AppearanceEditor
-            value={look}
-            onChange={setLook}
-            player={originalPlayer}
-            busy={busy}
-            onRotate={(delta) =>
-              setRotation((r) =>
-                look.face === "real"
-                  ? Math.max(-0.35, Math.min(0.35, r + delta))
-                  : r + delta,
-              )
-            }
-          />
-          <section className="wardrobe-vip">
-            <span className="wardrobe-kicker">
-              <Crown size={15} /> EL PRIVILEGIO DE GANAR
-            </span>
-            <h3>Se gana. No se compra.</h3>
-            <p>
-              Coronas de oro, plata y bronce para el podio de la liga anterior;
-              botas de oro para la Bota de Oro y una insignia Guante de Oro para
-              el mejor defensa. Si te corresponde un premio, lo tendrás en tu
-              colección durante la temporada vigente. Ponértelo es opcional.
-            </p>
-          </section>
           {weekly.length > 0 && (
             <div className="wardrobe-weekly">
               <span>
@@ -502,6 +459,7 @@ export function Shop({
                     key={c.id}
                     onClick={() => {
                       setCollection(false);
+                      setEditing(false);
                       setFilter(c.slot);
                       tryOn(c.id);
                     }}
@@ -515,165 +473,235 @@ export function Shop({
           )}
           <div className="wardrobe-tabs" aria-label="Catálogo o inventario">
             <button
-              aria-pressed={!collection}
-              onClick={() => setCollection(false)}
+              aria-pressed={!collection && !editing}
+              onClick={() => {
+                setCollection(false);
+                setEditing(false);
+              }}
             >
               <ShoppingBag size={16} /> La tienda
             </button>
             <button
-              aria-pressed={collection}
-              onClick={() => setCollection(true)}
+              aria-pressed={collection && !editing}
+              onClick={() => {
+                setCollection(true);
+                setEditing(false);
+              }}
             >
               <Shirt size={16} /> Mi colección <span>{owned.length}</span>
             </button>
-          </div>
-          <div className="wardrobe-filters" aria-label="Categoría de accesorio">
-            <button
-              aria-pressed={filter === "all"}
-              onClick={() => setFilter("all")}
-            >
-              Todo
+            <button aria-pressed={editing} onClick={() => setEditing(true)}>
+              <UserRound size={16} /> Mi muñeco
             </button>
-            {slots.map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                aria-pressed={filter === id}
-                onClick={() => setFilter(id)}
-              >
-                <Icon size={14} />
-                {label}
-              </button>
-            ))}
           </div>
-          <div className="shop-grid">
-            {visible.map((c) => {
-              const mine = owned.includes(c.id),
-                trying = preview.includes(c.id),
-                special = ["crown", "gold-base"].includes(c.id);
-              return (
-                <article
-                  key={c.id}
-                  data-item={c.id}
-                  data-reward={!!c.reward_only}
-                  className={`shop-item ${special ? "signature" : ""} ${trying ? "trying" : ""}`}
+          {editing ? (
+            <>
+              <label className="wardrobe-inspect">
+                Revisa cada detalle
+                <select
+                  aria-label="Vista del probador"
+                  value={detail}
+                  onChange={(e) => {
+                    setDetail(e.target.value);
+                    setMood("idle");
+                  }}
                 >
-                  <div className="shop-item-art">
-                    <span className="wardrobe-item-number">
-                      {String(
-                        catalog.findIndex((x) => x.id === c.id) + 1,
-                      ).padStart(2, "0")}
-                    </span>
-                    <span className="wardrobe-item-label">
-                      {special
-                        ? "FIRMA"
-                        : c.slot === "effect"
-                          ? "EN MOVIMIENTO"
-                          : "ESENCIAL"}
-                    </span>
-                    <div className="wardrobe-item-halo" />
-                    {frames[c.id] ? (
-                      <AccessoryArt items={[c.id]} viewBox={frames[c.id]} />
-                    ) : (
-                      player && (
-                        <div className="wardrobe-item-art-model">
-                          <CharacterOutfit
-                            player={player}
-                            items={tryCosmetic(preview, c.id)}
-                            focus={c.slot}
-                            mood={c.slot === "celebration" ? "goal" : "idle"}
-                            animate={c.slot === "celebration"}
-                          />
-                        </div>
-                      )
-                    )}
-                    {trying && (
-                      <span className="wardrobe-trying">
-                        <Check size={12} /> En el probador
-                      </span>
-                    )}
-                  </div>
-                  <div className="shop-item-body">
-                    <span className="wardrobe-item-type">
-                      {slots.find((s) => s.id === c.slot)?.label} ·{" "}
-                      {c.reward_only ? "VIP · Esta temporada" : "Permanente"}
-                    </span>
-                    <h3>{c.name}</h3>
-                    <p>
-                      {COSMETICS.find((i) => i.id === c.id)?.description ??
-                        "Dale tu toque al personaje."}
-                    </p>
-                    <div className="wardrobe-price">
-                      {mine ? (
-                        <span className="shop-owned">
-                          <Check size={15} /> En tu inventario
-                        </span>
-                      ) : c.reward_only ? (
-                        <span className="shop-owned">Premio de temporada</span>
-                      ) : (
-                        <strong>
-                          <Coins size={16} />
-                          {c.cost}
-                          <small>coins</small>
-                        </strong>
-                      )}
-                    </div>
-                    <div className="wardrobe-item-actions">
-                      <button
-                        className="wardrobe-try"
-                        aria-pressed={trying}
-                        onClick={() => tryOn(c.id)}
-                      >
-                        {trying ? "Quitar prueba" : "Probar"}
-                      </button>
-                      {mine ? (
-                        <span className="wardrobe-owned-mark">
-                          <ShieldCheck size={17} /> Tuyo
-                        </span>
-                      ) : c.reward_only ? (
-                        <span className="wardrobe-owned-mark">Exclusivo</span>
-                      ) : (
-                        <button
-                          className="primary"
-                          disabled={!canBuy(c.cost)}
-                          onClick={() => setBuy(c.id)}
-                        >
-                          Comprar
-                        </button>
-                      )}
-                    </div>
-                    {!mine &&
-                      !c.reward_only &&
-                      balance !== null &&
-                      balance < c.cost && (
-                        <small className="wardrobe-shortfall">
-                          Te faltan {c.cost - balance} coins
-                        </small>
-                      )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-          {!visible.length && (
-            <div className="wardrobe-empty">
-              <Shirt size={32} />
-              <h3>
-                {collection
-                  ? "Tu colección empieza aquí."
-                  : "No hay accesorios en esta categoría."}
-              </h3>
-              <p>Prueba un accesorio en tu personaje y encuentra tu estilo.</p>
-              <button
-                className="secondary"
-                onClick={() => {
-                  setCollection(false);
-                  setFilter("all");
-                }}
+                  <option value="">Cuerpo completo</option>
+                  <option value="head">Cara y cuello</option>
+                  <option value="shirt">Equipación</option>
+                  <option value="boots">Botas</option>
+                </select>
+                <small>
+                  Arrastra el muñeco para girarlo. Amplía la vista para revisar
+                  tu conjunto antes de guardarlo.
+                </small>
+              </label>
+              <AppearanceEditor
+                value={look}
+                onChange={setLook}
+                player={originalPlayer}
+                busy={busy}
+                onRotate={(delta) =>
+                  setRotation((r) =>
+                    look.face === "real"
+                      ? Math.max(-0.35, Math.min(0.35, r + delta))
+                      : r + delta,
+                  )
+                }
+              />
+            </>
+          ) : (
+            <>
+              <div
+                className="wardrobe-filters"
+                aria-label="Categoría de accesorio"
               >
-                Explorar la tienda <ArrowUpRight size={15} />
-              </button>
-            </div>
+                <button
+                  aria-pressed={filter === "all"}
+                  onClick={() => setFilter("all")}
+                >
+                  Todo
+                </button>
+                {slots.map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    aria-pressed={filter === id}
+                    onClick={() => setFilter(id)}
+                  >
+                    <Icon size={14} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="shop-grid">
+                {visible.map((c) => {
+                  const mine = owned.includes(c.id),
+                    trying = preview.includes(c.id),
+                    special = ["crown", "gold-base"].includes(c.id);
+                  return (
+                    <article
+                      key={c.id}
+                      data-item={c.id}
+                      data-reward={!!c.reward_only}
+                      className={`shop-item ${special ? "signature" : ""} ${trying ? "trying" : ""}`}
+                    >
+                      <div className="shop-item-art">
+                        <span className="wardrobe-item-number">
+                          {String(
+                            catalog.findIndex((x) => x.id === c.id) + 1,
+                          ).padStart(2, "0")}
+                        </span>
+                        <span className="wardrobe-item-label">
+                          {special
+                            ? "FIRMA"
+                            : c.slot === "effect"
+                              ? "EN MOVIMIENTO"
+                              : "ESENCIAL"}
+                        </span>
+                        <div className="wardrobe-item-halo" />
+                        {frames[c.id] ? (
+                          <AccessoryArt items={[c.id]} viewBox={frames[c.id]} />
+                        ) : (
+                          player && (
+                            <div className="wardrobe-item-art-model">
+                              <CharacterOutfit
+                                player={player}
+                                items={tryCosmetic(preview, c.id)}
+                                focus={c.slot}
+                                mood={
+                                  c.slot === "celebration" ? "goal" : "idle"
+                                }
+                                animate={c.slot === "celebration"}
+                              />
+                            </div>
+                          )
+                        )}
+                        {trying && (
+                          <span className="wardrobe-trying">
+                            <Check size={12} /> En el probador
+                          </span>
+                        )}
+                      </div>
+                      <div className="shop-item-body">
+                        <span className="wardrobe-item-type">
+                          {slots.find((s) => s.id === c.slot)?.label} ·{" "}
+                          {c.reward_only
+                            ? "VIP · Esta temporada"
+                            : "Permanente"}
+                        </span>
+                        <h3>{c.name}</h3>
+                        <p>
+                          {COSMETICS.find((i) => i.id === c.id)?.description ??
+                            "Dale tu toque al personaje."}
+                        </p>
+                        <div className="wardrobe-price">
+                          {mine ? (
+                            <span className="shop-owned">
+                              <Check size={15} /> En tu inventario
+                            </span>
+                          ) : c.reward_only ? (
+                            <span className="shop-owned">
+                              Premio de temporada
+                            </span>
+                          ) : (
+                            <strong>
+                              <Coins size={16} />
+                              {c.cost}
+                              <small>coins</small>
+                            </strong>
+                          )}
+                        </div>
+                        <div className="wardrobe-item-actions">
+                          <button
+                            className="wardrobe-try"
+                            aria-pressed={trying}
+                            onClick={() => tryOn(c.id)}
+                          >
+                            {trying ? "Quitar prueba" : "Probar"}
+                          </button>
+                          {mine ? (
+                            <span className="wardrobe-owned-mark">
+                              <ShieldCheck size={17} /> Tuyo
+                            </span>
+                          ) : c.reward_only ? (
+                            <span className="wardrobe-owned-mark">
+                              Exclusivo
+                            </span>
+                          ) : (
+                            <button
+                              className="primary"
+                              disabled={!canBuy(c.cost)}
+                              onClick={() => setBuy(c.id)}
+                            >
+                              Comprar
+                            </button>
+                          )}
+                        </div>
+                        {!mine &&
+                          !c.reward_only &&
+                          balance !== null &&
+                          balance < c.cost && (
+                            <small className="wardrobe-shortfall">
+                              Te faltan {c.cost - balance} coins
+                            </small>
+                          )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              {!visible.length && (
+                <div className="wardrobe-empty">
+                  <Shirt size={32} />
+                  <h3>
+                    {collection
+                      ? "Tu colección empieza aquí."
+                      : "No hay accesorios en esta categoría."}
+                  </h3>
+                  <p>
+                    Prueba un accesorio en tu personaje y encuentra tu estilo.
+                  </p>
+                  <button
+                    className="secondary"
+                    onClick={() => {
+                      setCollection(false);
+                      setFilter("all");
+                    }}
+                  >
+                    Explorar la tienda <ArrowUpRight size={15} />
+                  </button>
+                </div>
+              )}
+            </>
           )}
+          <p className="wardrobe-vip">
+            <Crown size={15} />
+            <span>
+              <b>Se gana. No se compra.</b> Coronas para el podio, Botas de Oro
+              y Guante de Oro: si te corresponde un premio, lo tendrás en tu
+              colección durante la temporada vigente.
+            </span>
+          </p>
           <details className="wardrobe-rules">
             <summary>
               <ShieldCheck size={17} /> Tuyo, temporada tras temporada.
