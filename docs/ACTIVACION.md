@@ -1,5 +1,13 @@
 # FutABLE · Activación de la liga real
 
+## 14 de diciembre de 2026 · Snapshot ligero (cuota de tráfico)
+
+Supabase avisó de que el plan gratuito superaba su cuota con fin del periodo de gracia el 21 de diciembre. Medición en producción: `league_snapshot` devolvía 2,2 MB (admin) y 1,65 MB (jugador). Lo que más pesaba: `seasons[].final_results` (654 KB), fotos en `players[].avatar_url` (368 KB) y `audit` (562 KB, solo admins). La app lo pedía cada 30 s y `coins_snapshot` (327 KB) cada 10 s en Directo, Apuestas, Club, Admin y la tablet de pared. La base de datos ocupa 32 MB: no es un problema de espacio.
+
+Migración `20261214110000_slim_league_snapshot.sql`: **no modifica** `league_snapshot` (las PWA con la versión anterior en caché siguen igual). Añade `league_snapshot_lite` (fotos sustituidas por `avatar_key` = md5; sin auditoría; `final_results` solo para admins), `league_avatars` y `league_audit`. Las tres delegan en `league_snapshot` y heredan sus permisos. Guarda de huella sobre `league_snapshot`: `382779d1663b72eae0e5abfff94e9dc3` (comprobada contra producción y contra la cadena de migraciones en PGlite).
+
+Cliente: usa el snapshot ligero y vuelve al completo si el servidor aún no tiene la función (PGRST202), así que el código puede publicarse antes o después de la migración. Fotos cacheadas por huella; auditoría solo al abrir Administración; sondeo de liga a 2 min y de coins a 60 s (mirando) o 5 min (de fondo). Los goles siguen refrescando al instante por Realtime y por la revisión de la sesión en directo. Vuelta atrás: revertir el commit del cliente; las funciones nuevas pueden quedarse o borrarse sin efecto sobre los datos.
+
 ## 7 de diciembre de 2026 · Copa del día y marcador
 
 Aplicada `20261207102032_afterwork_table_and_trophies.sql` en `foogrwxbycncnifbwlpe`. Añade activación explícita de Copa en mesa, final con la mesa ocupada, compatibilidad del rol scoreboard con un ID de Liga retenido y trofeo automático al decidir la final. Los auxiliares anteriores y el publicador de trofeos quedan sin acceso para roles API.
