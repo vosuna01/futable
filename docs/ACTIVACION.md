@@ -8,6 +8,10 @@ Migración `20261214110000_slim_league_snapshot.sql`: **no modifica** `league_sn
 
 Cliente: usa el snapshot ligero y vuelve al completo si el servidor aún no tiene la función (PGRST202), así que el código puede publicarse antes o después de la migración. Fotos cacheadas por huella; auditoría solo al abrir Administración; sondeo de liga a 2 min y de coins a 60 s (mirando) o 5 min (de fondo). Los goles siguen refrescando al instante por Realtime y por la revisión de la sesión en directo. Vuelta atrás: revertir el commit del cliente; las funciones nuevas pueden quedarse o borrarse sin efecto sobre los datos.
 
+Publicado en `main` con el commit `8d81d0b` (cliente y migración en el repo). Migración aplicada en `foogrwxbycncnifbwlpe` una sola vez, registrada como versión `20261214122040` (`slim_league_snapshot`; el archivo del repo conserva `20261214110000`). Antes de aplicar: `league_snapshot_lite`, `league_avatars` y `league_audit` no existían y la huella de `league_snapshot` era `382779d1663b72eae0e5abfff94e9dc3`; después sigue igual (no se modificó). Las tres funciones nuevas: `authenticated` sí, `anon` no.
+
+Verificación en producción, en transacción `read only` con un miembro de rol jugador de la liga `e51ccd56-6708-449a-8d2a-48eb4e4c0bd4`: `league_snapshot` 1,65 MB (1,578 MiB); `league_snapshot_lite` 0,63 MB (0,605 MiB), con las mismas claves de primer nivel; `league_avatars` 0,37 MB (0,351 MiB, 13 fotos para 13 de 21 jugadores con `avatar_key`), que solo se descarga cuando cambia una huella; `league_audit` vacío para un jugador.
+
 ## 7 de diciembre de 2026 · Copa del día y marcador
 
 Aplicada `20261207102032_afterwork_table_and_trophies.sql` en `foogrwxbycncnifbwlpe`. Añade activación explícita de Copa en mesa, final con la mesa ocupada, compatibilidad del rol scoreboard con un ID de Liga retenido y trofeo automático al decidir la final. Los auxiliares anteriores y el publicador de trofeos quedan sin acceso para roles API.
