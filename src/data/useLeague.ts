@@ -4,6 +4,25 @@ import type { Match, MatchInput, Snapshot } from "../domain/types";
 import { createDemo } from "../demo/data";
 import { supabase } from "./supabase";
 import { useCoalesced } from "./coalesce-refresh";
+import {
+  needsAvatars,
+  storeAvatars,
+  withAvatars,
+  type AvatarCache,
+  type LitePlayer,
+} from "../domain/avatar-cache";
+
+/** PostgREST responde PGRST202 cuando la función no existe en el esquema. */
+const missingFunction = (e: { code?: string; message?: string }) =>
+  e.code === "PGRST202" || /could not find the function/i.test(e.message ?? "");
+
+/**
+ * Sondeo de respaldo. Realtime ya avisa de partidas, jugadores, temporadas y
+ * vestuarios, y se consulta al reconectar y al volver a la app; el sondeo solo
+ * cubre eventos perdidos. Cada consulta descarga la liga entera, así que cada
+ * 30 s agotaba la cuota de tráfico del plan gratuito de Supabase.
+ */
+const POLL_MS = 120_000;
 export function useLeague() {
   const [session, setSession] = useState<Session | null>(null),
     [authReady, setAuthReady] = useState(!supabase),
@@ -20,7 +39,9 @@ export function useLeague() {
     authUser = useRef<string | null>(null),
     leagueId = useRef<string | null>(null),
     pending = useRef(false),
-    queued = useRef(false);
+    queued = useRef(false),
+    liteAvailable = useRef(true),
+    avatars = useRef<AvatarCache>(new Map());
   useEffect(() => {
     if (!supabase) return;
     let alive = true;
@@ -76,15 +97,37 @@ export function useLeague() {
         } else id = data[0].league_id as string;
         leagueId.current = id;
       }
-      const { data, error } = await supabase.rpc("league_snapshot", {
-        p_league: id,
-      });
-      if (error) throw error;
+      // El snapshot ligero deja fuera fotos, auditoría y temporadas congeladas
+      // (ver migración 20261214110000). Si aún no está en el servidor, se usa
+      // el completo: el código puede publicarse antes que la migración.
+      let lite = liteAvailable.current;
+      let res = await supabase.rpc(
+        lite ? "league_snapshot_lite" : "league_snapshot",
+        { p_league: id },
+      );
+      if (lite && res.error && missingFunction(res.error)) {
+        liteAvailable.current = lite = false;
+        res = await supabase.rpc("league_snapshot", { p_league: id });
+      }
+      if (res.error) throw res.error;
+      const snapshot = res.data as Snapshot;
+      let players = snapshot.players as LitePlayer[];
+      if (lite) {
+        if (needsAvatars(players, avatars.current)) {
+          const pics = await supabase.rpc("league_avatars", { p_league: id });
+          if (pics.error) throw pics.error;
+          storeAvatars(
+            players,
+            (pics.data ?? {}) as Record<string, string>,
+            avatars.current,
+          );
+        }
+        players = withAvatars(players, avatars.current);
+      }
       if (request === seq.current) {
-        const snapshot = data as Snapshot;
         setData({
           ...snapshot,
-          players: snapshot.players.map((p) => ({
+          players: players.map((p) => ({
             ...p,
             appearance: snapshot.appearances?.[p.id] ?? p.appearance,
           })),
@@ -133,7 +176,7 @@ export function useLeague() {
     const poll = window.setInterval(() => {
       if (navigator.onLine && document.visibilityState === "visible")
         void refresh();
-    }, 30000);
+    }, POLL_MS);
     return () => {
       window.removeEventListener("online", reconnect);
       window.removeEventListener("offline", offline);

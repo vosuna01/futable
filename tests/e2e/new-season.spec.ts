@@ -98,7 +98,7 @@ async function setup(page: Page, retiredOwned = false) {
         body = endpoint === "user" ? auth.user : auth;
       else if (endpoint === "league_memberships")
         body = [{ league_id: data.league.id }];
-      else if (endpoint === "league_snapshot") body = data;
+      else if (endpoint?.startsWith("league_snapshot")) body = data;
       else if (endpoint === "live_sessions") body = null;
       else if (endpoint === "season_recap_seen") {
         if (req.method() === "POST") {
@@ -253,7 +253,7 @@ test("confirmed goals stay usable while the League refresh is stalled, and pendi
       ),
     }),
   );
-  await page.route("**/rest/v1/rpc/league_snapshot", async (route) => {
+  await page.route("**/rest/v1/rpc/league_snapshot*", async (route) => {
     if (holdLeague) await leagueGate;
     await route.fulfill({
       status: 200,

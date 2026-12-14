@@ -12,6 +12,7 @@ import {
 import { matchesSearch, membershipLabel } from "../domain/presentation";
 import type { Player, Snapshot } from "../domain/types";
 import { Avatar, date, Modal } from "./ui";
+import { useAudit } from "../data/useAudit";
 type AdminCall = (
   action: string,
   payload: Record<string, unknown>,
@@ -48,6 +49,7 @@ export function Admin({
     [notice, setNotice] = useState(""),
     [memberId, setMemberId] = useState(""),
     [playerQuery, setPlayerQuery] = useState("");
+  const { audit, reload: reloadAudit } = useAudit(data, demo);
   const active = data.seasons.find((s) => s.status === "active");
   const member = data.memberships.find((m) => m.user_id === memberId);
   function open(d: typeof dialog, p?: Player) {
@@ -100,6 +102,7 @@ export function Admin({
     setBusy(true);
     try {
       await command(action, payload);
+      void reloadAudit();
       setDialog(null);
       setNotice("Cambios guardados.");
     } catch (e) {
@@ -112,7 +115,7 @@ export function Admin({
     const blob = new Blob(
       [
         JSON.stringify(
-          { ...data, exported_at: new Date().toISOString() },
+          { ...data, audit, exported_at: new Date().toISOString() },
           null,
           2,
         ),
@@ -370,8 +373,8 @@ export function Admin({
           Últimas 200 operaciones · Los registros completos permanecen en
           PostgreSQL.
         </p>
-        {data.audit.length ? (
-          data.audit.map((a) => (
+        {audit.length ? (
+          audit.map((a) => (
             <details key={a.id} className="audit-row">
               <summary>
                 <span>

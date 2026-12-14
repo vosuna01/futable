@@ -119,8 +119,11 @@ export function useCoins(
         void refresh();
     };
     if (navigator.onLine) void refresh();
-    // Mirando, al ritmo de una partida; de fondo, lo justo para el saldo.
-    const timer = setInterval(focus, watching ? 10000 : 60000);
+    // Cada gol ya refresca por la revisión de la sesión (efecto de abajo), así
+    // que el temporizador solo recoge apuestas ajenas y premios. El resumen pesa
+    // ~300 KB: cada 10 s, la tablet de pared sola gastaba la cuota mensual de
+    // tráfico de Supabase en pocos días.
+    const timer = setInterval(focus, watching ? 60_000 : 300_000);
     window.addEventListener("focus", focus);
     window.addEventListener("online", focus);
     document.addEventListener("visibilitychange", focus);
@@ -393,7 +396,8 @@ export function useCoins(
           }
         } else if (action === "spin") {
           if (state.excluded) throw Error("Tienes el autoveto activo");
-          if (!spinsOpen()) throw Error("La ruleta solo gira de lunes a viernes");
+          if (!spinsOpen())
+            throw Error("La ruleta solo gira de lunes a viernes");
           if (state.spun_today) throw Error("Ya has girado la ruleta hoy");
           const roll = Math.random();
           const prize =
