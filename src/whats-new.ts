@@ -4,28 +4,28 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-13-tienda-ordenada",
+  id: "2026-12-14-app-mas-ligera",
   title: "Novedades de FutABLE",
   items: [
     {
+      icon: "🪶",
+      title: "La app gasta mucho menos datos",
+      text: "La liga ya no se descarga entera a cada momento: las fotos se guardan en el móvil y solo se vuelven a bajar si alguien cambia la suya.",
+    },
+    {
+      icon: "🧯",
+      title: "Si algo falla, lo verás",
+      text: "En vez de una pantalla en blanco, la app explica que se ha detenido y te deja recargarla limpia o copiar el error para avisar.",
+    },
+    {
       icon: "🛍️",
       title: "La tienda va al grano",
-      text: "El catálogo aparece primero y los efectos de luz se ven bien. Cara, pelo y equipación están ahora en la pestaña «Mi muñeco».",
+      text: "El catálogo aparece primero. Cara, pelo y equipación están en la pestaña «Mi muñeco».",
     },
     {
       icon: "🔌",
       title: "La tablet sabe si el marcador de botones está vivo",
       text: "Arriba verás «Marcador conectado» o desde qué hora no da señal. Tócalo para ver el WiFi de la placa y si le quedan goles por enviar.",
-    },
-    {
-      icon: "⚡",
-      title: "Una conexión cortada ya no te deja esperando",
-      text: "Si una respuesta se queda a medias, la app avisa y libera los controles a los 15 segundos. Puedes reintentar el mismo gol sin anotarlo dos veces.",
-    },
-    {
-      icon: "🏆",
-      title: "Una Copa, una final, dos campeones",
-      text: "Activa la Copa, jugad las previas y preparad la final a 0–0. El trofeo llega a las vitrinas al confirmar la victoria, también en tenis.",
     },
   ],
 } as const;
