@@ -96,6 +96,9 @@ export function FlatCharacter({
       aria-label={`Personaje de ${player.name} · vista ligera`}
     >
       <defs>
+        <clipPath id={id + "kit"}>
+          <path d="M88 319Q80 273 68 235Q61 207 90 200L117 193H155L182 200Q211 207 204 235Q192 273 184 319Z" />
+        </clipPath>
         <clipPath id={id + "face"}>
           <ellipse cx="136" cy="113" rx="54" ry="66" />
         </clipPath>
@@ -106,6 +109,7 @@ export function FlatCharacter({
         </linearGradient>
       </defs>
       <ellipse cx="136" cy="486" rx="83" ry="13" fill="#21193c20" />
+      {has("base-saque") && <AccessoryArt items={["base-saque"]} group />}
       <g fill={portrait?.skin ?? a.skin}>
         <rect x="120" y="170" width="32" height="42" rx="10" />
         <ellipse
@@ -194,6 +198,16 @@ export function FlatCharacter({
           strokeWidth="7"
         />
       )}
+      {has("shirt-rayo") && (
+        <g clipPath={`url(#${id}kit)`}>
+          <path d="M70 274L203 219L204 248L79 300Z" fill="#21193c" />
+          <path
+            d="M70 274L203 219M79 300L204 248"
+            stroke="#b0ca62"
+            strokeWidth="3"
+          />
+        </g>
+      )}
       <path
         d="M117 195Q136 210 155 195"
         stroke="#f4f1e8"
@@ -241,11 +255,26 @@ export function FlatCharacter({
           strokeWidth="4"
         />
       )}
+      {has("boots-grip") && !has("vip-boots") && (
+        <g>
+          <path d="M88 476H184" stroke="#b0ca62" strokeWidth="5" />
+          <rect x="99" y="458" width="74" height="14" rx="3" fill="#102e32" />
+          <path
+            d="M108 460V470M119 460V470M130 460V470M141 460V470M152 460V470M163 460V470"
+            stroke="#53716a"
+            strokeWidth="2"
+          />
+          <path d="M103 455H169" stroke="#b0ca62" strokeWidth="2" />
+        </g>
+      )}
       <path
         d="M88 319Q80 273 68 235Q61 207 90 200L117 193H155L182 200Q211 207 204 235Q192 273 184 319Z"
         fill={`url(#${id}shine)`}
       />
-      <AccessoryArt items={items.filter((x) => !x.startsWith("vip-"))} group />
+      <AccessoryArt
+        items={items.filter((x) => !x.startsWith("vip-") && x !== "base-saque")}
+        group
+      />
       {crown && (
         <path
           d="M84 49L84 17L110 35L136 5L162 35L188 17L188 49Z"

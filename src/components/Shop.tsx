@@ -35,6 +35,7 @@ const slots = [
   { id: "celebration", label: "Celebraciones", Icon: Sparkles },
 ] as const;
 const frames: Record<string, string> = {
+  "base-saque": "24 457 224 45",
   "visor-cordoba": "52 66 168 84",
   "orbit-cordoba": "0 205 272 180",
   "base-cordoba": "10 466 252 63",
@@ -452,7 +453,7 @@ export function Shop({
                 · RENOVACIÓN LOS MIÉRCOLES
               </span>
               <h3>{WEEKLY_COLLECTION.title}</h3>
-              <p>Tres piezas con la firma de nuestra pista.</p>
+              <p>Un conjunto de tres piezas para estrenar en nuestra pista.</p>
               <div>
                 {weekly.map((c) => (
                   <button

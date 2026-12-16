@@ -10,13 +10,37 @@ export type CosmeticSlot =
   | "hands"
   | "celebration";
 export const WEEKLY_COLLECTION = {
-  key: "2026-12-02-cordoba",
-  title: "La pista Córdoba",
-  date: "2026-12-02",
-  items: ["visor-cordoba", "orbit-cordoba", "base-cordoba"],
+  key: "2026-12-09-saque",
+  title: "Saque de honor",
+  date: "2026-12-16",
+  items: ["shirt-rayo", "boots-grip", "base-saque"],
 } as const;
 export const COSMETICS = [
   ...MODULAR_COSMETICS,
+  {
+    id: "shirt-rayo",
+    name: "Camiseta Rayo",
+    slot: "shirt",
+    cost: 80,
+    description:
+      "Banda diagonal azul noche con ribetes lima, moldeada sobre tu camiseta.",
+  },
+  {
+    id: "boots-grip",
+    name: "Grip de pista",
+    slot: "boots",
+    cost: 65,
+    description:
+      "Frente de golpeo estriado, suela lima y acabado de goma sobre el pie único.",
+  },
+  {
+    id: "base-saque",
+    name: "Base Saque",
+    slot: "base",
+    cost: 95,
+    description:
+      "Una pequeña mesa de futbolín bajo tu figura: tablero teal, líneas y cuatro remaches.",
+  },
   {
     id: "visor-cordoba",
     name: "Visor Córdoba",

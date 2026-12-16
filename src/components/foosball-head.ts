@@ -25,7 +25,7 @@ const hairFiles = {
   bald: null,
 };
 
-export async function foosballHead(input: Appearance | undefined) {
+export async function foosballHead(input: Appearance | undefined, cap = false) {
   const a = appearanceOf(input);
   const [base, hairAsset, beardAsset] = await Promise.all([
     source("FoosballHead"),
@@ -72,6 +72,27 @@ export async function foosballHead(input: Appearance | undefined) {
         mat.roughness = 0.6;
         mat.normalScale.set(0.35, 0.35);
         mat.color.set(a.skin);
+        // These CC0 hairstyles supply the fringe and sides. Restore their
+        // textured scalp with a continuous colour mask on the existing head.
+        if (a.face === "custom" && (a.hair === "curls" || a.hair === "long")) {
+          const hair = new T.Color(a.hairColor);
+          mat.onBeforeCompile = (shader) => {
+            shader.uniforms.uHair = { value: hair };
+            shader.vertexShader =
+              "varying vec3 vScalp;\n" +
+              shader.vertexShader.replace(
+                "#include <begin_vertex>",
+                "#include <begin_vertex>\nvScalp=position;",
+              );
+            shader.fragmentShader =
+              "varying vec3 vScalp;uniform vec3 uHair;\n" +
+              shader.fragmentShader.replace(
+                "#include <color_fragment>",
+                "#include <color_fragment>\nfloat hairline=mix(1.68,1.74,smoothstep(-.01,.07,vScalp.z))+.003*cos(vScalp.x*30.0);diffuseColor.rgb=mix(diffuseColor.rgb,uHair,smoothstep(hairline-.001,hairline+.001,vScalp.y));",
+              );
+          };
+          mat.customProgramCacheKey = () => "foosball-scalp";
+        }
       } else if (node.name === "Eyebrows") {
         mat.map = null;
         mat.color.set(a.hairColor);
@@ -100,10 +121,27 @@ export async function foosballHead(input: Appearance | undefined) {
   for (const asset of [hairAsset, beardAsset])
     if (asset) {
       const hair = asset.scene.clone(true);
+      hair.updateMatrixWorld(true);
       hair.traverse((node) => {
         if (node instanceof T.Mesh) {
           node.geometry = node.geometry.clone();
           geometries.add(node.geometry);
+          if (cap && a.face === "custom" && asset === hairAsset) {
+            // Compress only the crown beneath the cap; keep fringe and length.
+            const positions = node.geometry.getAttribute("position");
+            const inverse = node.matrixWorld.clone().invert(),
+              point = new T.Vector3();
+            for (let i = 0; i < positions.count; i++) {
+              point
+                .fromBufferAttribute(positions, i)
+                .applyMatrix4(node.matrixWorld);
+              if (point.y > 1.775) point.y = 1.775 + (point.y - 1.775) * 0.15;
+              point.applyMatrix4(inverse);
+              positions.setXYZ(i, point.x, point.y, point.z);
+            }
+            positions.needsUpdate = true;
+            node.geometry.computeVertexNormals();
+          }
           const m = new T.MeshStandardMaterial({
             color: a.hairColor,
             roughness: 0.65,

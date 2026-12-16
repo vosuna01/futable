@@ -12,12 +12,7 @@ import {
 } from "../../src/domain/live";
 import type { Season } from "../../src/domain/types";
 const user = "91000000-0000-4000-8000-000000000001";
-async function setup(page: Page, retiredOwned = false) {
-  // Fixture tokens must never open production Realtime connections.
-  await page.routeWebSocket(
-    "wss://foogrwxbycncnifbwlpe.supabase.co/**",
-    () => {},
-  );
+async function setup(page: Page, retiredOwned = false, initialBalance = 100) {
   // The fake Auth fixture must not open real production Realtime connections.
   await page.routeWebSocket(
     "wss://foogrwxbycncnifbwlpe.supabase.co/**",
@@ -44,7 +39,7 @@ async function setup(page: Page, retiredOwned = false) {
       'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="32" height="32"%3E%3Crect width="32" height="32" fill="%231da099"/%3E%3C/svg%3E';
   data.loadouts = {};
   let seen = false,
-    balance = 100;
+    balance = initialBalance;
   const owned: string[] = retiredOwned ? ["glasses"] : [];
   let equipped: string[] = retiredOwned ? ["glasses"] : [];
   let appearance: import("../../src/domain/appearance").Appearance | undefined;
@@ -52,7 +47,7 @@ async function setup(page: Page, retiredOwned = false) {
     id: "wallet",
     player_id: data.players[0].id,
     balance,
-    score: 100,
+    score: initialBalance,
     name: data.players[0].name,
   };
   const auth = {
@@ -151,8 +146,15 @@ async function setup(page: Page, retiredOwned = false) {
         if (p_action === "buy") {
           owned.push(p_input.item_id);
           balance -= COSMETICS.find((c) => c.id === p_input.item_id)!.cost;
-          if (p_input.item_id === "visor-cordoba")
-            expect(p_input.supported_items).toContain("visor-cordoba");
+          if (
+            [
+              "visor-cordoba",
+              "shirt-rayo",
+              "boots-grip",
+              "base-saque",
+            ].includes(p_input.item_id)
+          )
+            expect(p_input.supported_items).toContain(p_input.item_id);
         } else {
           equipped = p_input.items;
           data.loadouts = { [data.players[0].id]: equipped };
@@ -979,6 +981,85 @@ test("purchases and equips a goal celebration while VIP rewards cannot be bought
     "celebration-salute",
   );
 });
+
+for (const flat of [false, true])
+  test(`weekly Saque outfit purchases, saves and reloads in ${flat ? "SVG" : "3D"}`, async ({
+    page,
+  }) => {
+    test.setTimeout(75000);
+    const state = await setup(page, false, 300);
+    if (flat)
+      await page.addInitScript(() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (
+          this: HTMLCanvasElement,
+          type: string,
+          ...args: any[]
+        ) {
+          if (
+            type === "webgl" ||
+            type === "webgl2" ||
+            type === "experimental-webgl"
+          )
+            return null;
+          return (original as any).call(this, type, ...args);
+        } as any;
+      });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Saltar", exact: true }).click();
+    const shop = async () => {
+      await page
+        .getByRole("button", { name: "Club", exact: true })
+        .filter({ visible: true })
+        .first()
+        .click();
+      await page
+        .getByRole("button", { name: /Vestuario · Personalizar/ })
+        .click();
+    };
+    await shop();
+    await expect(
+      page.getByRole("heading", { name: "Saque de honor" }),
+    ).toBeVisible();
+    for (const [name, cost] of [
+      ["Camiseta Rayo", 80],
+      ["Grip de pista", 65],
+      ["Base Saque", 95],
+    ] as const) {
+      const card = page.locator(".shop-item").filter({ hasText: name });
+      await card.getByRole("button", { name: "Probar", exact: true }).click();
+      await card.getByRole("button", { name: "Comprar", exact: true }).click();
+      await page
+        .getByRole("button", {
+          name: `Confirmar compra · ${cost} coins`,
+          exact: true,
+        })
+        .click();
+      await expect(card).toContainText("En tu inventario");
+    }
+    expect(state.balance()).toBe(60);
+    await page
+      .getByRole("button", { name: "Guardar conjunto", exact: true })
+      .click();
+    await expect(page.getByRole("status")).toContainText("Conjunto guardado");
+    await page.reload();
+    await shop();
+    for (const name of ["Camiseta Rayo", "Grip de pista", "Base Saque"])
+      await expect(
+        page.getByRole("button", { name: `Quitar ${name}`, exact: true }),
+      ).toBeVisible();
+    await expect(
+      page.locator(
+        flat
+          ? ".shop-character .flat-character"
+          : ".shop-character canvas[data-rendered=true]",
+      ),
+    ).toBeVisible();
+    if (flat)
+      await expect(
+        page.locator(".shop-character .flat-character"),
+      ).toContainText("10");
+  });
 
 test("keeps the equipped modular appearance visible without WebGL", async ({
   page,

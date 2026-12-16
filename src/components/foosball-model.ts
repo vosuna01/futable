@@ -14,7 +14,7 @@ export async function foosballModel(
 ) {
   const a = appearanceOf(input),
     has = (id: string) => items.includes(id),
-    head = await foosballHead(a);
+    head = await foosballHead(a, has("cap"));
   const root = new T.Group(),
     pivot = new T.Group(),
     figure = new T.Group();
@@ -76,7 +76,13 @@ export async function foosballModel(
   );
   torsoGeometry.scale(1, 1, 0.62);
   const torso = mesh(figure, torsoGeometry, kit);
-  const design = has("shirt-heritage") ? 2 : has("shirt-striker") ? 1 : 0;
+  const design = has("shirt-rayo")
+    ? 3
+    : has("shirt-heritage")
+      ? 2
+      : has("shirt-striker")
+        ? 1
+        : 0;
   if (design) {
     kit.customProgramCacheKey = () => `foosball-kit-${design}`;
     kit.onBeforeCompile = (shader) => {
@@ -91,7 +97,7 @@ export async function foosballModel(
         shader.fragmentShader.replace(
           "#include <color_fragment>",
           `#include <color_fragment>
- ${design === 2 ? "if(mod(vBody.x+.5,.20)<.075)diffuseColor.rgb=vec3(.022,.014,.055);" : "float band=vBody.y-vBody.x*.14;if((band>1.38&&band<1.42)||(band>1.49&&band<1.52))diffuseColor.rgb=vec3(.92,.92,.86);"}`,
+ ${design === 3 ? "float diagonal=vBody.y-vBody.x*.45;if(diagonal>1.36&&diagonal<1.64)diffuseColor.rgb=vec3(.014,.009,.047);if((diagonal>1.345&&diagonal<1.365)||(diagonal>1.635&&diagonal<1.655))diffuseColor.rgb=vec3(.434,.591,.122);" : design === 2 ? "if(mod(vBody.x+.5,.20)<.075)diffuseColor.rgb=vec3(.022,.014,.055);" : "float band=vBody.y-vBody.x*.14;if((band>1.38&&band<1.42)||(band>1.49&&band<1.52))diffuseColor.rgb=vec3(.92,.92,.86);"}`,
         );
     };
   }
@@ -226,7 +232,7 @@ export async function foosballModel(
   mesh(
     figure,
     new RoundedBoxGeometry(0.62, 0.033, 0.43, 4, 0.012),
-    navy,
+    has("boots-grip") && !has("vip-boots") ? material("#b0ca62", 0, 0.7) : navy,
     0,
     0.068,
     0.025,
@@ -243,6 +249,35 @@ export async function foosballModel(
       );
       flash.rotation.z = -s * 0.18;
     }
+  }
+  if (has("boots-grip") && !has("vip-boots")) {
+    const rubber = material("#102e32", 0, 0.95);
+    mesh(
+      figure,
+      new RoundedBoxGeometry(0.49, 0.13, 0.012, 3, 0.009),
+      rubber,
+      0,
+      0.175,
+      0.245,
+    );
+    const groove = material("#53716a", 0, 0.9);
+    for (let i = 0; i < 6; i++)
+      mesh(
+        figure,
+        new T.BoxGeometry(0.012, 0.097, 0.005),
+        groove,
+        (i - 2.5) * 0.072,
+        0.175,
+        0.254,
+      );
+    mesh(
+      figure,
+      new RoundedBoxGeometry(0.43, 0.014, 0.012, 3, 0.005),
+      material("#b0ca62", 0, 0.65),
+      0,
+      0.247,
+      0.245,
+    );
   }
   const badgeCanvas = document.createElement("canvas");
   badgeCanvas.width = 256;
@@ -405,7 +440,8 @@ export async function foosballModel(
       0.075,
     );
     visor.scale.set(0.097, 0.006, 0.064);
-    attachHead(group, 1.775);
+    if (a.face === "custom") group.scale.setScalar(1.075);
+    attachHead(group, a.face === "custom" ? 1.785 : 1.775);
   }
   if (has("glasses") || has("visor-cordoba")) {
     const group = new T.Group(),
@@ -435,16 +471,83 @@ export async function foosballModel(
   const base = has("gold-base")
     ? gold
     : material(has("base-cordoba") ? "#127b76" : "#21193c", 0.4, 0.36);
-  mesh(root, new T.CylinderGeometry(0.68, 0.7, 0.065, 64), base, 0, -0.015, 0);
-  const rim = mesh(
-    root,
-    new T.TorusGeometry(0.66, 0.011, 10, 64),
-    material("#b0ca62", 0.4, 0.3),
-    0,
-    0.024,
-    0,
-  );
-  rim.rotation.x = Math.PI / 2;
+  if (has("base-saque")) {
+    mesh(
+      root,
+      new RoundedBoxGeometry(1.4, 0.065, 0.82, 4, 0.03),
+      navy,
+      0,
+      -0.015,
+      0,
+    );
+    mesh(
+      root,
+      new RoundedBoxGeometry(1.24, 0.012, 0.66, 3, 0.005),
+      material("#127b76", 0, 0.65),
+      0,
+      0.021,
+      0,
+    );
+    const chalk = new T.LineBasicMaterial({ color: "#eaf4d3" });
+    materials.add(chalk);
+    for (const points of [
+      [
+        [-0.53, 0.029, -0.25],
+        [0.53, 0.029, -0.25],
+        [0.53, 0.029, 0.25],
+        [-0.53, 0.029, 0.25],
+        [-0.53, 0.029, -0.25],
+      ],
+      [
+        [0, 0.029, -0.25],
+        [0, 0.029, 0.25],
+      ],
+    ]) {
+      const line = new T.BufferGeometry().setFromPoints(
+        points.map(([x, y, z]) => new T.Vector3(x, y, z)),
+      );
+      geometries.add(line);
+      root.add(new T.Line(line, chalk));
+    }
+    const circle = mesh(
+      root,
+      new T.TorusGeometry(0.26, 0.005, 8, 48),
+      trim,
+      0,
+      0.031,
+      0,
+    );
+    circle.rotation.x = Math.PI / 2;
+    const screw = material("#b0ca62", 0.35, 0.4);
+    for (const x of [-0.61, 0.61])
+      for (const z of [-0.32, 0.32])
+        mesh(
+          root,
+          new T.CylinderGeometry(0.019, 0.019, 0.009, 12),
+          screw,
+          x,
+          0.026,
+          z,
+        );
+  } else {
+    mesh(
+      root,
+      new T.CylinderGeometry(0.68, 0.7, 0.065, 64),
+      base,
+      0,
+      -0.015,
+      0,
+    );
+    const rim = mesh(
+      root,
+      new T.TorusGeometry(0.66, 0.011, 10, 64),
+      material("#b0ca62", 0.4, 0.3),
+      0,
+      0.024,
+      0,
+    );
+    rim.rotation.x = Math.PI / 2;
+  }
   if (has("base-cordoba")) {
     const points = [
       [-0.5, -0.32],

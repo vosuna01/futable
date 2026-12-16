@@ -280,8 +280,8 @@ test("celebra cada gol con la cara de quien marca y al final pide confirmar o vo
   // A goal credited to a player shows that player in the celebration.
   await page.getByLabel(`Gol de ${names[0]}`, { exact: true }).click();
   const cheer = page.locator(".tablet-cheer");
-  await expect(cheer).toContainText("¡GOOOL!");
-  await expect(cheer).toContainText(names[0]);
+  // Both details must belong to the same short-lived celebration.
+  await expect(cheer).toContainText(new RegExp(`¡GOOOL!.*${names[0]}`, "s"));
   await expect(cheer).not.toBeVisible({ timeout: 5000 });
   // The winning goal opens the end screen with the winners and the score.
   await page.getByLabel(`Gol de ${names[0]}`, { exact: true }).click();

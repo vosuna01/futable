@@ -4,9 +4,14 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-14-app-mas-ligera",
+  id: "2026-12-16-saque-de-honor",
   title: "Novedades de FutABLE",
   items: [
+    {
+      icon: "👕",
+      title: "Saque de honor · nueva selección",
+      text: "Camiseta Rayo (80 coins), Grip de pista (65) y Base Saque (95). Integrados también sin 3D. Las compras anteriores siguen en tu colección.",
+    },
     {
       icon: "🪶",
       title: "La app gasta mucho menos datos",

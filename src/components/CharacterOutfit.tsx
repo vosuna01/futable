@@ -43,6 +43,35 @@ export function AccessoryArt({
           <stop offset="1" stopColor="#3d7356" />
         </linearGradient>
       </defs>
+      {items.includes("base-saque") && (
+        <g>
+          <path
+            d="M31 480L63 463H209L241 480V495H31Z"
+            fill="#21193c"
+            stroke="#b0ca62"
+            strokeWidth="2"
+          />
+          <path d="M40 478L67 466H205L232 478Z" fill="#127b76" />
+          <path
+            d="M55 476L72 469H200L217 476ZM136 469V478"
+            stroke="#eaf4d3"
+            strokeWidth="1"
+            fill="none"
+          />
+          <ellipse
+            cx="136"
+            cy="474"
+            rx="24"
+            ry="4"
+            stroke="#eaf4d3"
+            strokeWidth="1"
+            fill="none"
+          />
+          {[45, 227].map((x) => (
+            <circle key={x} cx={x} cy="482" r="2" fill="#b0ca62" />
+          ))}
+        </g>
+      )}
       {items.includes("visor-cordoba") && (
         <g>
           <path

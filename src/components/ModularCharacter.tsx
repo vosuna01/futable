@@ -128,9 +128,9 @@ export default function ModularCharacter({
       rim.position.set(3, 3, -3);
       scene.add(rim);
       const framing: Record<string, [number, number]> = {
-        shirt: [1.55, 1.55],
-        shorts: [0.94, 1.1],
-        boots: [0.26, 0.8],
+        shirt: [1.55, 1.9],
+        shorts: [0.94, 1.5],
+        boots: [0.26, 1.45],
         hands: [1.36, 2.1],
         head: [2.48, 1.95],
       };

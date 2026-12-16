@@ -609,6 +609,131 @@ describe.sequential("League and Cup production migration", () => {
       ).rows[0].n,
     ).toBe(1);
   });
+  it("stages the weekly selection and protects purchases, saved outfits and retired ownership", async () => {
+    await db.exec("begin");
+    try {
+      const owner = id(881);
+      await db.query("insert into auth.users(id) values($1)", [owner]);
+      await db.query(
+        "insert into public.league_memberships(league_id,user_id,role) values($1,$2,'player')",
+        [league, owner],
+      );
+      await db.query("update public.players set account_id=$1 where id=$2", [
+        owner,
+        p(5),
+      ]);
+      await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+        owner,
+      ]);
+      await db.query("select public.coins_command($1,'claim',$2)", [
+        league,
+        JSON.stringify({ season_id: season, operation_id: id(++op) }),
+      ]);
+      await db.query(
+        "update public.coin_wallets set balance=400 where season_id=$1 and player_id=$2",
+        [season, p(5)],
+      );
+      const pieces = [
+        ["shirt-rayo", 80],
+        ["boots-grip", 65],
+        ["base-saque", 95],
+      ] as const;
+      const buy = (
+        item_id: string,
+        cost: number,
+        supported: string[],
+        operation_id = id(++op),
+      ) =>
+        db.query("select public.shop_command($1,'buy',$2)", [
+          league,
+          JSON.stringify({
+            season_id: season,
+            item_id,
+            expected_cost: cost,
+            supported_items: supported,
+            operation_id,
+          }),
+        ]);
+      const rejected = async (run: () => Promise<unknown>, message: RegExp) => {
+        await db.exec("savepoint rejected_purchase");
+        try {
+          await expect(run()).rejects.toThrow(message);
+        } finally {
+          await db.exec(
+            "rollback to savepoint rejected_purchase;release savepoint rejected_purchase",
+          );
+        }
+      };
+      for (const [item, cost] of pieces)
+        await rejected(() => buy(item, cost, [item]), /precio/);
+      await db.exec(
+        "update public.cosmetic_catalog set enabled=true where collection_key='2026-12-09-saque';set role authenticated",
+      );
+      for (const [item, cost] of pieces) {
+        await rejected(() => buy(item, cost, []), /Actualiza/);
+        await rejected(() => buy(item, cost - 1, [item]), /precio/);
+        const operation = id(++op);
+        await buy(item, cost, [item], operation);
+        await buy(item, cost, [item], operation);
+      }
+      const items = pieces.map(([id]) => id);
+      const appearance = {
+        version: 1,
+        face: "custom",
+        skin: "#ddb08d",
+        hair: "swept",
+        hairColor: "#211a19",
+        eyes: "green",
+        beard: false,
+        shirt: "#1da099",
+        shorts: "#21193c",
+        boots: "#21193c",
+        number: 9,
+      };
+      await db.query("select public.shop_command($1,'equip',$2)", [
+        league,
+        JSON.stringify({ operation_id: id(++op), items, appearance }),
+      ]);
+      const snap = (
+        await db.query<any>("select public.shop_snapshot($1) v", [league])
+      ).rows[0].v;
+      expect(snap.equipped).toEqual(items);
+      expect(snap.appearance).toEqual(appearance);
+      const coins = (
+        await db.query<any>("select public.coins_snapshot($1,$2) v", [
+          league,
+          season,
+        ])
+      ).rows[0].v;
+      expect(Number(coins.wallet.balance)).toBe(160);
+      expect(
+        Number(coins.standings.find((w: any) => w.player_id === p(5)).score),
+      ).toBe(400);
+      const leagueSnap = (
+        await db.query<any>("select public.league_snapshot($1) v", [league])
+      ).rows[0].v;
+      expect(leagueSnap.loadouts[p(5)]).toEqual(items);
+      expect(leagueSnap.appearances[p(5)]).toEqual(appearance);
+      await db.exec(
+        "reset role;update public.cosmetic_catalog set enabled=false where collection_key='2026-12-09-saque';set role authenticated",
+      );
+      const retired = (
+        await db.query<any>("select public.shop_snapshot($1) v", [league])
+      ).rows[0].v;
+      expect(retired.owned).toEqual(expect.arrayContaining(items));
+      expect(
+        retired.catalog
+          .filter((c: any) => items.includes(c.id))
+          .every((c: any) => !c.enabled),
+      ).toBe(true);
+      await db.query("select public.shop_command($1,'equip',$2)", [
+        league,
+        JSON.stringify({ operation_id: id(++op), items, appearance }),
+      ]);
+    } finally {
+      await db.exec("rollback;reset role");
+    }
+  });
   it("grants optional VIPs only from the previous published league and expires them next season", async () => {
     await db.query(
       "update public.seasons set starts_at='2026-01-01',competition_kind='league' where id=$1",
