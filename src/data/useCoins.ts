@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import type { Snapshot } from "../domain/types";
 import type { LiveSession } from "../domain/live";
@@ -36,6 +36,7 @@ import {
   type CoinMarket,
 } from "../domain/coins";
 import { ratingMatches } from "../domain/competitions";
+import { withStandingAvatars } from "../domain/coins";
 import { liveForecast } from "../domain/mmr-odds";
 const empty = (): CoinsSnapshot => ({
   settings: coinDefaults,
@@ -72,7 +73,8 @@ export function useCoins(
   const currentScope = useRef(scope);
   currentScope.current = scope;
   const lock = useRef(false),
-    request = useRef(0);
+    request = useRef(0),
+    coinsLite = useRef(true);
   const retry = useRef<{ key: string; input: Record<string, unknown> } | null>(
     null,
   );
@@ -89,10 +91,17 @@ export function useCoins(
     if (!data || !season || !user || demo || !supabase) return;
     const r = ++request.current,
       s = scope;
-    const result = await supabase.rpc("coins_snapshot", {
-      p_league: data.league.id,
-      p_season: season.id,
-    });
+    // Sin fotos en la clasificación (migración 20261217120000): se rellenan con
+    // las que ya trae la liga. Si el servidor aún no la tiene, la completa.
+    const args = { p_league: data.league.id, p_season: season.id };
+    let result = await supabase.rpc(
+      coinsLite.current ? "coins_snapshot_lite" : "coins_snapshot",
+      args,
+    );
+    if (coinsLite.current && result.error?.code === "PGRST202") {
+      coinsLite.current = false;
+      result = await supabase.rpc("coins_snapshot", args);
+    }
     if (s !== currentScope.current || r !== request.current) return;
     if (result.error) {
       setError(result.error.message);
@@ -521,8 +530,14 @@ export function useCoins(
       setBusy(false);
     }
   };
+  // La clasificación llega sin fotos (coins_snapshot_lite): se ponen las de la liga.
+  const players = data?.players;
+  const shown = useMemo(
+    () => withStandingAvatars(snapshot, players ?? []),
+    [snapshot, players],
+  );
   return {
-    snapshot,
+    snapshot: shown,
     error,
     busy,
     command,

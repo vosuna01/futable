@@ -1,5 +1,18 @@
 # FutABLE · Activación de la liga real
 
+## 17 de diciembre de 2026 · Partidas incrementales y coins sin fotos
+
+Medición en producción tras el snapshot ligero: el tráfico seguía en ~450 MB por día laborable (~10 GB/mes, el doble de la cuota del plan gratuito). En la hora de comida hubo 255 llamadas a `league_snapshot_lite` (0,75 MB, de los que 0,73 MB son `matches`) y 516 a `coins_snapshot` (0,17 MB, de los que 0,16 MB son fotos en `standings[].avatar_url`).
+
+Migración `20261217120000_delta_snapshots.sql` (**pendiente de aplicar**). No modifica ninguna función existente. Guardas: `league_snapshot_lite` `cdab418b94dc47c479bdf29e4e1ef240` y `coins_snapshot` `dbb32a3b5de68f0f71f9614c2f21d42b`, comprobadas contra producción y contra la cadena de migraciones en PGlite. Añade:
+
+- `league_snapshot_delta(p_league, p_matches_hash, p_since)`: el ligero más `matches_hash` y `matches_mode` (`same` sin partidas, `append` solo las creadas después de `p_since` si las anteriores no cambiaron, `full` el historial entero si cambió alguna anterior).
+- `coins_snapshot_lite(p_league, p_season)`: `coins_snapshot` sin las fotos de la clasificación, que la app completa con las de la liga.
+
+Tamaños medidos con datos reales (jugador, transacción `read only`): snapshot sin cambios 747 KB → 14,7 KB; una partida nueva añade ~1,3 KB; coins 170 KB → 5,3 KB. Estimación: ~12 MB por día laborable.
+
+Cliente: escalera delta → ligero → completo según lo que exista en el servidor (PGRST202), así que el código puede publicarse antes que la migración. Vuelta atrás: revertir el commit del cliente; las funciones nuevas pueden quedarse.
+
 ## 14 de diciembre de 2026 · Snapshot ligero (cuota de tráfico)
 
 Supabase avisó de que el plan gratuito superaba su cuota con fin del periodo de gracia el 21 de diciembre. Medición en producción: `league_snapshot` devolvía 2,2 MB (admin) y 1,65 MB (jugador). Lo que más pesaba: `seasons[].final_results` (654 KB), fotos en `players[].avatar_url` (368 KB) y `audit` (562 KB, solo admins). La app lo pedía cada 30 s y `coins_snapshot` (327 KB) cada 10 s en Directo, Apuestas, Club, Admin y la tablet de pared. La base de datos ocupa 32 MB: no es un problema de espacio.

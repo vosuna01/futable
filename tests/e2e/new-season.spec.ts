@@ -100,7 +100,7 @@ async function setup(page: Page, retiredOwned = false, initialBalance = 100) {
           seen = true;
           body = null;
         } else body = seen ? [{ version: 1 }] : [];
-      } else if (endpoint === "coins_snapshot")
+      } else if (endpoint?.startsWith("coins_snapshot"))
         body = {
           settings: {
             enabled: true,

@@ -5,6 +5,12 @@ import { createDemo } from "../demo/data";
 import { supabase } from "./supabase";
 import { useCoalesced } from "./coalesce-refresh";
 import {
+  applyMatchesDelta,
+  newestCreatedAt,
+  type DeltaSnapshot,
+  type MatchesCache,
+} from "../domain/matches-delta";
+import {
   needsAvatars,
   storeAvatars,
   withAvatars,
@@ -23,6 +29,20 @@ const missingFunction = (e: { code?: string; message?: string }) =>
  * 30 s agotaba la cuota de tráfico del plan gratuito de Supabase.
  */
 const POLL_MS = 120_000;
+
+/** Pide el snapshot al nivel de compatibilidad indicado (0 delta, 1 ligero, 2 completo). */
+function snapshotCall(level: number, id: string, cache: MatchesCache | null) {
+  const client = supabase!;
+  if (level === 0)
+    return client.rpc("league_snapshot_delta", {
+      p_league: id,
+      p_matches_hash: cache?.hash ?? null,
+      p_since: cache ? newestCreatedAt(cache.matches) : null,
+    });
+  return client.rpc(level === 1 ? "league_snapshot_lite" : "league_snapshot", {
+    p_league: id,
+  });
+}
 export function useLeague() {
   const [session, setSession] = useState<Session | null>(null),
     [authReady, setAuthReady] = useState(!supabase),
@@ -40,7 +60,12 @@ export function useLeague() {
     leagueId = useRef<string | null>(null),
     pending = useRef(false),
     queued = useRef(false),
-    liteAvailable = useRef(true),
+    // 0 = delta, 1 = ligero, 2 = completo (ver snapshotCall).
+    rpcLevel = useRef(0),
+    matchesCache = useRef<{
+      hash: string;
+      matches: Snapshot["matches"];
+    } | null>(null),
     avatars = useRef<AvatarCache>(new Map());
   useEffect(() => {
     if (!supabase) return;
@@ -59,6 +84,7 @@ export function useLeague() {
       // Only a real identity change should unmount the application.
       if (identity !== authUser.current) {
         leagueId.current = null;
+        matchesCache.current = null;
         setData(null);
       }
       authUser.current = identity;
@@ -97,20 +123,29 @@ export function useLeague() {
         } else id = data[0].league_id as string;
         leagueId.current = id;
       }
-      // El snapshot ligero deja fuera fotos, auditoría y temporadas congeladas
-      // (ver migración 20261214110000). Si aún no está en el servidor, se usa
-      // el completo: el código puede publicarse antes que la migración.
-      let lite = liteAvailable.current;
-      let res = await supabase.rpc(
-        lite ? "league_snapshot_lite" : "league_snapshot",
-        { p_league: id },
-      );
-      if (lite && res.error && missingFunction(res.error)) {
-        liteAvailable.current = lite = false;
-        res = await supabase.rpc("league_snapshot", { p_league: id });
+      // Escalera de compatibilidad: delta (partidas solo si cambian) → ligero
+      // (sin fotos ni auditoría) → completo. Cada paso se usa si el servidor ya
+      // tiene la función (migraciones 20261217120000 y 20261214110000), así
+      // que el código puede publicarse antes o después de aplicarlas.
+      let level = rpcLevel.current;
+      let res = await snapshotCall(level, id, matchesCache.current);
+      while (level < 2 && res.error && missingFunction(res.error)) {
+        rpcLevel.current = ++level;
+        res = await snapshotCall(level, id, matchesCache.current);
       }
+      const lite = level < 2;
       if (res.error) throw res.error;
-      const snapshot = res.data as Snapshot;
+      const raw = res.data as DeltaSnapshot;
+      const merged = applyMatchesDelta(raw, matchesCache.current);
+      if (!merged) {
+        // Delta sin base local (no debería pasar): la próxima, historial entero.
+        matchesCache.current = null;
+        throw new Error("Faltan las partidas en caché; reintentando.");
+      }
+      if (raw.matches_hash)
+        matchesCache.current = { hash: raw.matches_hash, matches: merged };
+      raw.matches = merged;
+      const snapshot = raw as Snapshot;
       let players = snapshot.players as LitePlayer[];
       if (lite) {
         if (needsAvatars(players, avatars.current)) {

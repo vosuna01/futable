@@ -228,3 +228,25 @@ export function marketSignature(session: LiveSession, target: number) {
       }
     : null;
 }
+
+/**
+ * coins_snapshot_lite no envía las fotos de la clasificación (pesaban el 95 %
+ * del resumen): se completan con las de los jugadores de la liga, que la app
+ * ya tiene. Si el servidor sí las trae (versión completa), se respetan.
+ */
+export function withStandingAvatars<T extends { standings: Wallet[] } | null>(
+  snapshot: T,
+  players: { id: string; avatar_url: string | null }[],
+): T {
+  if (!snapshot || !snapshot.standings.some((w) => !("avatar_url" in w)))
+    return snapshot;
+  const photo = new Map(players.map((p) => [p.id, p.avatar_url]));
+  return {
+    ...snapshot,
+    standings: snapshot.standings.map((w) =>
+      "avatar_url" in w
+        ? w
+        : { ...w, avatar_url: photo.get(w.player_id) ?? null },
+    ),
+  };
+}
