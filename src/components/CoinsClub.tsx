@@ -33,9 +33,12 @@ const reasons: Record<string, string> = {
 export function CoinMarketPanel({
   coins,
   online,
+  onMore,
 }: {
   coins: CoinsController;
   online: boolean;
+  /** Lleva a Apuestas: marcador exacto, goleadores y boletos combinados. */
+  onMore?: () => void;
 }) {
   const [team, setTeam] = useState<Team>("red"),
     [stake, setStake] = useState(5),
@@ -83,6 +86,13 @@ export function CoinMarketPanel({
           <small>apostadas</small>
         </strong>
       </div>
+      {onMore && (
+        <button className="text-button coin-market-more" onClick={onMore}>
+          {m
+            ? "Más opciones: marcador, goleadores y combinadas"
+            : "Ir a Apuestas"}
+        </button>
+      )}
       {!m ? (
         <p>Las apuestas se abren cuando se prepara una pareja en cada lado.</p>
       ) : (
@@ -348,6 +358,7 @@ const seasonDay = (iso: string) =>
   }).format(new Date(`${iso}T12:00:00Z`));
 export function CoinsClub({
   onShop,
+  onBets,
   coins,
   data,
   online,
@@ -357,6 +368,7 @@ export function CoinsClub({
 }: {
   coins: CoinsController;
   onShop?: () => void;
+  onBets?: () => void;
   data: Snapshot;
   online: boolean;
   demo: boolean;
@@ -458,7 +470,7 @@ export function CoinsClub({
               <small>por victoria y jugador</small>
             </div>
           </section>
-          <CoinMarketPanel coins={coins} online={online} />
+          <CoinMarketPanel coins={coins} online={online} onMore={onBets} />
           <div className="coin-columns">
             <section className="coin-card">
               <div className="coin-section-title">

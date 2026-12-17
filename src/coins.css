@@ -519,3 +519,9 @@
     height: 46px;
   }
 }
+/* Club: apuesta rápida al ganador; el resto de opciones, en Apuestas. */
+.coin-market-more {
+  justify-self: start;
+  padding-left: 0;
+  font-size: 13px;
+}

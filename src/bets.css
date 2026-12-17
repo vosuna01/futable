@@ -40,16 +40,28 @@
   font-size: 12px;
   line-height: 1.5;
 }
-.bets-group h3,
-.bets-slip h3 {
+/* Títulos de cada bloque: frases normales, no etiquetas en mayúsculas. Lo que
+   importa (la pregunta) se lee primero; la explicación va debajo, más tenue. */
+.bets-group h2,
+.bets-slip h2 {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 0 0 9px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--brand-dark);
+  margin: 0 0 4px;
+}
+.bets-group > .rule-note,
+.bets-slip > .muted {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.bets-group > h2 + .bets-options,
+.bets-group > h2 + .bets-team {
+  margin-top: 8px;
 }
 .bets-options {
   display: grid;
@@ -215,12 +227,10 @@
   border-color: #9fc2ea;
   background: #f6faff;
 }
-.bets-team h4 {
+.bets-team h3 {
   margin: 0 0 9px;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
 }
 .bets-player {
   display: flex;
@@ -406,7 +416,7 @@
   gap: 6px;
   min-width: 0;
 }
-.bets-roulette-text h3 {
+.bets-roulette-text h2 {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -438,4 +448,212 @@
   .bets-prize {
     animation: none;
   }
+}
+
+/* --- Cabecera: de qué competición son los coins ------------------------- */
+.bets-intro {
+  display: grid;
+  gap: 2px;
+}
+.bets-context {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #137f7a;
+}
+.bets-context.is-cup {
+  color: #8c6a20;
+}
+
+/* --- Bolsillo ---------------------------------------------------------- */
+.bets-wallet {
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  color: #8c6a20;
+}
+.bets-wallet > div {
+  display: grid;
+  line-height: 1.1;
+  flex: 1;
+  min-width: 120px;
+}
+.bets-wallet > div small {
+  flex: none;
+}
+.bets-wallet .primary {
+  min-height: 40px;
+}
+.bets-wallet-left {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.bets-wallet-left b {
+  font-family: var(--font-mono);
+  color: #8c6a20;
+}
+
+/* --- Sin partida abierta: qué pasa y qué hacer ------------------------- */
+.bets-closed {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px dashed var(--line);
+  background: var(--panel);
+  color: #5b47a8;
+}
+.bets-closed > div {
+  display: grid;
+  gap: 4px;
+  color: var(--brand-dark);
+}
+.bets-closed p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.bets-closed .text-button {
+  justify-self: start;
+  padding-left: 0;
+}
+
+/* --- La partida abierta: quién juega contra quién ---------------------- */
+.bets-match {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #21193c;
+  color: #fff;
+}
+.bets-match-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #b0ca62;
+}
+.bets-match-state i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b0ca62;
+  box-shadow: 0 0 0 0 #b0ca62aa;
+  animation: bets-live 1.8s ease-out infinite;
+}
+@keyframes bets-live {
+  to {
+    box-shadow: 0 0 0 8px #b0ca6200;
+  }
+}
+.bets-lineups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.bets-lineup {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #ffffff10;
+  border-top: 3px solid #9fc2ea;
+  min-width: 0;
+}
+.bets-lineup.red {
+  border-top-color: #e6c766;
+}
+.bets-lineup strong {
+  font-size: 14px;
+}
+.bets-lineup span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bets-option.picked {
+  background: #f3f0fc;
+}
+.bets-line {
+  min-height: 40px;
+}
+
+/* --- Barra del boleto: siempre a la vista mientras eliges -------------- */
+.bets-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid #d6d2ea;
+  box-shadow: 0 10px 30px #21193c2e;
+}
+.bets-bar-summary {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+}
+.bets-bar-summary span {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bets-bar-summary strong {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: #137f7a;
+}
+.bets-bar .primary {
+  white-space: nowrap;
+}
+.bets-mine b {
+  display: grid;
+  justify-items: end;
+}
+.bets-mine b small {
+  font-family: Mulish, system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 10px;
+  color: var(--muted);
+}
+@media (max-width: 700px) {
+  /* Encima de la barra de navegación inferior. */
+  .bets-bar {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bets-match-state i {
+    animation: none;
+  }
+}
+/* Iniciales legibles sobre el fondo oscuro de la partida. */
+.bets-lineup .avatar {
+  background: #ffffff;
+  color: #21193c;
+  border-color: #ffffff40;
+}
+.bets .rule-note {
+  text-align: left;
 }

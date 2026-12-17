@@ -1,5 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
-import { Ban, Coins, Dices, Ticket as TicketIcon, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Ban,
+  Coins,
+  Dices,
+  Swords,
+  Ticket as TicketIcon,
+  Trash2,
+} from "lucide-react";
 import {
   canStake,
   combinedOdds,
@@ -23,9 +30,18 @@ const PRIZES = [1, 2, 3, 5, 10, 25];
 const scoresFor = (target: number) =>
   Array.from({ length: target }, (_, i) => ({ win: target, lose: i }));
 
+/** «1+ gol», «2+ goles»: la línea L se gana marcando L o más. */
+const lineLabel = (line: number) => `${line}+ ${line === 1 ? "gol" : "goles"}`;
+
 /**
- * La pestaña de apuestas: ruleta diaria, boleto con varias selecciones y el
- * autoveto. El marcador exacto sustituye al ganador, porque ya lo incluye.
+ * La pestaña de apuestas. Orden pensado para el móvil y para quien entra con
+ * una partida a punto de empezar:
+ *   1. de qué competición son los coins y cuántos tienes (o cómo conseguirlos);
+ *   2. la partida abierta y sus opciones, de la más sencilla a la más fina;
+ *   3. una barra fija con el boleto: lo que te juegas y lo que ganas, siempre
+ *      a la vista sin bajar hasta el final;
+ *   4. tus boletos, la ruleta y el autoveto.
+ * El marcador exacto sustituye al ganador, porque ya lo incluye.
  */
 export function BetsWindow({
   data,
@@ -35,6 +51,11 @@ export function BetsWindow({
   busy,
   error,
   online,
+  competition,
+  claim,
+  onClaim,
+  onGoLive,
+  playing = false,
   onTicket,
   onSpin,
   onExclude,
@@ -53,6 +74,14 @@ export function BetsWindow({
   busy: boolean;
   error?: string;
   online: boolean;
+  /** Competición de la que son estos coins (Liga y Copa pueden convivir). */
+  competition?: { name: string; cup: boolean };
+  /** Coins iniciales por recibir, si aún no tienes saldo en esta competición. */
+  claim?: number | null;
+  onClaim?: () => void;
+  onGoLive?: () => void;
+  /** Estás en la pista: no puedes apostar en tu propia partida. */
+  playing?: boolean;
   onTicket: (legs: Selection[], stake: number, odds: number) => void;
   onSpin: () => void;
   onExclude: () => void;
@@ -67,6 +96,7 @@ export function BetsWindow({
   // Giro en curso: se guarda el saldo previo para saber cuánto ha tocado.
   const [spin, setSpin] = useState<{ before: number } | null>(null);
   const [won, setWon] = useState<number | null>(null);
+  const slipRef = useRef<HTMLElement>(null);
   const named = (id: string) => data.players.find((p) => p.id === id);
 
   // El premio se canta cuando la rueda para, no cuando llega el saldo nuevo.
@@ -85,6 +115,7 @@ export function BetsWindow({
     return () => clearTimeout(stop);
   }, [snapshot.balance, spin, error]);
 
+  const open = !!market && market.status === "open";
   const target = market?.signature.target ?? 3;
   const mine = snapshot.tickets.filter((t) => t.market_id === market?.id);
   const spent = mine.reduce((sum, t) => sum + t.stake, 0);
@@ -111,14 +142,25 @@ export function BetsWindow({
   }, [winner, score, scorers]);
   const priced = legs.map((l) => ({ leg: l, odds: oddsOf(l) }));
   const total = priced.length ? combinedOdds(priced.map((p) => p.odds)) : 0;
-  const problem = canStake([{ stake: spent }], stake, maxStake);
+  const problem =
+    stake > snapshot.balance
+      ? `Solo tienes ${snapshot.balance} coins.`
+      : canStake([{ stake: spent }], stake, maxStake);
+  const canBet = !busy && online && !problem && legs.length > 0;
 
   const label = (leg: Selection) =>
     leg.kind === "winner"
       ? `Gana ${teamNames[leg.team!]}`
       : leg.kind === "score"
         ? `${teamNames[leg.team!]} ${leg.score!.win}-${leg.score!.lose}`
-        : `${named(leg.player_id!)?.name ?? "Jugador"} +${(leg.line ?? 1) - 0.5}`;
+        : `${named(leg.player_id!)?.name ?? "Jugador"} marca ${lineLabel(leg.line ?? 1)}`;
+
+  const ticketLabel = (l: CoinTicket["legs"][number]) =>
+    l.kind === "winner"
+      ? `Gana ${teamNames[l.team as Team]}`
+      : l.kind === "score"
+        ? `${teamNames[l.team as Team]} ${l.win_goals}-${l.lose_goals}`
+        : `${named(l.player_id ?? "")?.name ?? "Jugador"} marca ${lineLabel(l.line ?? 1)}`;
 
   const courtPlayers = (team: Team): Player[] =>
     (market?.signature[team] ?? []).flatMap((id) => {
@@ -136,12 +178,87 @@ export function BetsWindow({
           ],
     );
 
+  const place = () => {
+    if (!canBet) return;
+    onTicket(legs, stake, total);
+    setWinner(null);
+    setScore(null);
+    setScorers([]);
+  };
+
+  const roulette = (
+    <section className="bets-roulette" aria-label="Ruleta del día">
+      <div className={`bets-wheel ${spin ? "turning" : ""}`}>
+        <div className="bets-wheel-face" aria-hidden="true">
+          {PRIZES.map((n, i) => (
+            <span key={n} style={{ transform: `rotate(${i * 60 + 30}deg)` }}>
+              <b>{n}</b>
+            </span>
+          ))}
+        </div>
+        <span className="bets-wheel-pin" aria-hidden="true" />
+      </div>
+      <div className="bets-roulette-text">
+        <h2>
+          <Dices size={17} /> Ruleta del día
+        </h2>
+        <p className="rule-note">
+          {snapshot.excluded
+            ? "Con el autoveto puesto no gira."
+            : !snapshot.spinOpen
+              ? "Solo gira de lunes a viernes: el finde descansa."
+              : snapshot.spunToday
+                ? "Vuelve mañana a por tus coins."
+                : "Un giro gratis al día: de 1 a 25 coins."}
+        </p>
+        <button
+          className="secondary bets-spin"
+          disabled={
+            busy ||
+            !online ||
+            !!spin ||
+            snapshot.spunToday ||
+            snapshot.excluded ||
+            !snapshot.spinOpen ||
+            claim != null
+          }
+          onClick={() => {
+            setWon(null);
+            setSpin({ before: snapshot.balance });
+            onSpin();
+          }}
+        >
+          {spin
+            ? "Girando…"
+            : !snapshot.spinOpen
+              ? "Cerrada hasta el lunes"
+              : snapshot.spunToday
+                ? "Ya giraste hoy"
+                : "Girar la ruleta"}
+        </button>
+        {won !== null && (
+          <p className="bets-prize" role="status">
+            +{won} coins
+          </p>
+        )}
+      </div>
+    </section>
+  );
+
   return (
-    <section className="bets" aria-label="Apuestas">
-      <div className="page-intro">
+    <section
+      className={`bets ${open && legs.length ? "has-bar" : ""}`}
+      aria-label="Apuestas"
+    >
+      <div className="page-intro bets-intro">
         <h1>
           Apuestas<span>.</span>
         </h1>
+        {competition && (
+          <p className={`bets-context ${competition.cup ? "is-cup" : ""}`}>
+            Coins de {competition.name}
+          </p>
+        )}
       </div>
 
       {error && (
@@ -151,66 +268,28 @@ export function BetsWindow({
       )}
 
       <div className="bets-wallet">
-        <Coins size={18} />
-        <strong>{snapshot.balance}</strong>
-        <small>coins</small>
-      </div>
-
-      <section className="bets-roulette">
-        <div className={`bets-wheel ${spin ? "turning" : ""}`}>
-          <div className="bets-wheel-face" aria-hidden="true">
-            {PRIZES.map((n, i) => (
-              <span key={n} style={{ transform: `rotate(${i * 60 + 30}deg)` }}>
-                <b>{n}</b>
-              </span>
-            ))}
-          </div>
-          <span className="bets-wheel-pin" aria-hidden="true" />
+        <Coins size={20} />
+        <div>
+          <strong>{snapshot.balance}</strong>
+          <small>coins en tu bolsillo</small>
         </div>
-        <div className="bets-roulette-text">
-          <h3>
-            <Dices size={17} /> Ruleta del día
-          </h3>
-          <p className="rule-note">
-            {snapshot.excluded
-              ? "Con el autoveto puesto no gira."
-              : !snapshot.spinOpen
-                ? "Solo gira de lunes a viernes: el finde descansa."
-                : snapshot.spunToday
-                  ? "Vuelve mañana a por tus coins."
-                  : "Un giro al día, de regalo."}
-          </p>
+        {claim != null ? (
           <button
-            className="secondary bets-spin"
-            disabled={
-              busy ||
-              !online ||
-              !!spin ||
-              snapshot.spunToday ||
-              snapshot.excluded ||
-              !snapshot.spinOpen
-            }
-            onClick={() => {
-              setWon(null);
-              setSpin({ before: snapshot.balance });
-              onSpin();
-            }}
+            className="primary"
+            disabled={busy || !online}
+            onClick={onClaim}
           >
-            {spin
-              ? "Girando…"
-              : !snapshot.spinOpen
-                ? "Cerrada hasta el lunes"
-                : snapshot.spunToday
-                  ? "Ya giraste hoy"
-                  : "Girar la ruleta"}
+            Recibir {claim} coins
           </button>
-          {won !== null && (
-            <p className="bets-prize" role="status">
-              +{won} coins
+        ) : (
+          open &&
+          !snapshot.excluded && (
+            <p className="bets-wallet-left">
+              Puedes apostar <b>{left}</b> más en esta partida
             </p>
-          )}
-        </div>
-      </section>
+          )
+        )}
+      </div>
 
       {snapshot.excluded ? (
         <div className="bets-banned">
@@ -223,22 +302,71 @@ export function BetsWindow({
             </p>
           </div>
         </div>
-      ) : !market || market.status !== "open" ? (
-        <p className="muted">
-          No hay ninguna partida abierta a apuestas ahora mismo.
-        </p>
+      ) : open && playing ? (
+        <div className="bets-closed">
+          <Swords size={22} />
+          <div>
+            <strong>Estás jugando esta partida</strong>
+            <p>
+              Quien está en la pista no puede apostar en ella. Podrás hacerlo en
+              la siguiente desde la grada. ¡Suerte!
+            </p>
+          </div>
+        </div>
+      ) : !open ? (
+        <div className="bets-closed">
+          <Swords size={22} />
+          <div>
+            <strong>Ahora no hay ninguna partida abierta a apuestas</strong>
+            <p>
+              Se abren al empezar una partida en directo y se cierran con el
+              primer gol. Mientras, puedes girar la ruleta.
+            </p>
+            {onGoLive && (
+              <button className="text-button" onClick={onGoLive}>
+                Ver la partida en directo
+              </button>
+            )}
+          </div>
+        </div>
       ) : (
         <>
+          <section className="bets-match" aria-label="Partida abierta">
+            <p className="bets-match-state">
+              <i aria-hidden="true" /> Abiertas hasta el primer gol · a {target}{" "}
+              goles
+            </p>
+            <div className="bets-lineups">
+              {sides.map((team) => (
+                <div key={team} className={`bets-lineup ${team}`}>
+                  <strong>{teamNames[team]}</strong>
+                  {courtPlayers(team).map((p) => (
+                    <span key={p.id}>
+                      <Avatar player={p} size="small" />
+                      {p.name}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </section>
+
           <section className="bets-group">
-            <h3>1 · ¿Quién gana?</h3>
+            <h2>¿Quién gana?</h2>
             <div className="bets-options">
               {sides.map((team) => (
                 <button
                   key={team}
                   className={`bets-option ${team} ${winner === team ? "picked" : ""}`}
+                  aria-pressed={winner === team}
                   onClick={() => {
-                    setWinner(team);
-                    setScore(null);
+                    if (winner === team) {
+                      setWinner(null);
+                      setScore(null);
+                    } else {
+                      setWinner(team);
+                      setScore(null);
+                    }
                   }}
                 >
                   <span>{teamNames[team]}</span>
@@ -250,9 +378,10 @@ export function BetsWindow({
 
           {winner && (
             <section className="bets-group">
-              <h3>2 · Marcador exacto (opcional)</h3>
+              <h2>Afina el marcador</h2>
               <p className="rule-note">
-                Sustituye a la apuesta al ganador, porque ya lo incluye.
+                Opcional. Paga más, y sustituye a la apuesta al ganador porque
+                ya la incluye.
               </p>
               <div className="bets-options wrap">
                 {scoresFor(target).map((s) => {
@@ -266,6 +395,7 @@ export function BetsWindow({
                     <button
                       key={`${s.win}-${s.lose}`}
                       className={`bets-option ${winner} ${picked ? "picked" : ""}`}
+                      aria-pressed={picked}
                       onClick={() => setScore(picked ? null : s)}
                     >
                       <span>
@@ -280,10 +410,13 @@ export function BetsWindow({
           )}
 
           <section className="bets-group">
-            <h3>3 · Goles de un jugador (opcional)</h3>
+            <h2>¿Quién marcará?</h2>
+            <p className="rule-note">
+              Opcional. Elige cuántos goles mete como mínimo un jugador.
+            </p>
             {sides.map((team) => (
               <div key={team} className={`bets-team ${team}`}>
-                <h4>{teamNames[team]}</h4>
+                <h3>{teamNames[team]}</h3>
                 {courtPlayers(team).map((player) => (
                   <div className="bets-player" key={player.id}>
                     <span>
@@ -305,9 +438,11 @@ export function BetsWindow({
                             <button
                               key={line}
                               className={`bets-line ${picked ? "picked" : ""}`}
+                              aria-pressed={picked}
+                              aria-label={`${player.name} marca ${lineLabel(line)}, cuota ${oddsOf(sel).toFixed(2)}`}
                               onClick={() => toggleScorer(player.id, line)}
                             >
-                              +{line - 0.5}
+                              {lineLabel(line)}
                               <b>{oddsOf(sel).toFixed(2)}</b>
                             </button>
                           );
@@ -320,14 +455,14 @@ export function BetsWindow({
             ))}
           </section>
 
-          <section className="bets-slip">
-            <h3>
+          <section className="bets-slip" ref={slipRef} aria-label="Tu boleto">
+            <h2>
               <TicketIcon size={17} /> Tu boleto
-            </h3>
+            </h2>
             {!legs.length ? (
               <p className="muted">
-                Elige al menos una opción. Si combinas varias, las cuotas se
-                multiplican.
+                Toca una cuota para añadirla. Si combinas varias, se
+                multiplican: pagan más, pero tienes que acertarlas todas.
               </p>
             ) : (
               <>
@@ -358,75 +493,85 @@ export function BetsWindow({
                     <button
                       key={n}
                       className={`bets-chip ${stake === n ? "picked" : ""}`}
-                      disabled={n > left}
+                      aria-pressed={stake === n}
+                      disabled={n > left || n > snapshot.balance}
                       onClick={() => setStake(n)}
                     >
                       {n}
                     </button>
                   ))}
                   <label>
-                    Coins
+                    Otra cantidad
                     <input
                       type="number"
+                      inputMode="numeric"
                       min={1}
-                      max={Math.max(1, left)}
+                      max={Math.max(1, Math.min(left, snapshot.balance))}
                       value={stake}
                       aria-label="Coins a apostar"
                       onChange={(e) => setStake(Number(e.target.value))}
                     />
                   </label>
-                  <div className="bets-total">
-                    <span>Cuota {total.toFixed(2)}</span>
-                    <strong>Ganas {ticketReturn(stake, total)}</strong>
-                  </div>
                 </div>
                 {problem && <p className="error">{problem}</p>}
-                <p className="rule-note">
-                  Te quedan {left} de los {maxStake} coins de esta partida.
-                </p>
-                <button
-                  className="primary"
-                  disabled={busy || !online || !!problem || !legs.length}
-                  onClick={() => {
-                    onTicket(legs, stake, total);
-                    setWinner(null);
-                    setScore(null);
-                    setScorers([]);
-                  }}
-                >
-                  Apostar {stake} coins
-                </button>
               </>
             )}
           </section>
+
+          {legs.length > 0 && (
+            <div
+              className="bets-bar"
+              role="region"
+              aria-label="Resumen del boleto"
+            >
+              <button
+                className="bets-bar-summary"
+                onClick={() =>
+                  slipRef.current?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center",
+                  })
+                }
+              >
+                <span>
+                  {legs.length === 1
+                    ? label(legs[0])
+                    : `${legs.length} selecciones · cuota ${total.toFixed(2)}`}
+                </span>
+                <strong>
+                  {stake} → ganas {ticketReturn(stake, total)}
+                </strong>
+              </button>
+              <button className="primary" disabled={!canBet} onClick={place}>
+                Apostar {stake} coins
+              </button>
+            </div>
+          )}
         </>
       )}
 
       {mine.length > 0 && (
         <section className="bets-group">
-          <h3>Tus boletos de esta partida</h3>
+          <h2>Tus boletos de esta partida</h2>
           <ul className="bets-mine">
             {mine.map((t) => (
               <li key={t.id}>
                 <span>
                   {t.legs.map((l, i) => (
-                    <small key={i}>
-                      {l.kind === "winner"
-                        ? `Gana ${teamNames[l.team as Team]}`
-                        : l.kind === "score"
-                          ? `${teamNames[l.team as Team]} ${l.win_goals}-${l.lose_goals}`
-                          : `${named(l.player_id ?? "")?.name ?? "Jugador"} +${(l.line ?? 1) - 0.5}`}
-                    </small>
+                    <small key={i}>{ticketLabel(l)}</small>
                   ))}
                 </span>
                 <b>
-                  {t.stake} × {Number(t.odds).toFixed(2)}
+                  {t.stake} → {ticketReturn(t.stake, Number(t.odds))}
+                  <small>si aciertas</small>
                 </b>
               </li>
             ))}
           </ul>
         </section>
       )}
+
+      {roulette}
 
       {!snapshot.excluded && (
         <button

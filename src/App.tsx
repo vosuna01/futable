@@ -720,13 +720,6 @@ export default function App() {
             />
           )}
           {page === "bets" && (
-            <p
-              className={`competition-context ${bettingSeason?.competition_kind === "cup" ? "is-cup" : "is-league"}`}
-            >
-              Bolsillo y apuestas · {bettingSeason?.name ?? "Liga Mediodía"}
-            </p>
-          )}
-          {page === "bets" && (
             <BetsWindow
               data={data}
               market={coins.snapshot?.market ?? null}
@@ -734,6 +727,29 @@ export default function App() {
               busy={coins.busy}
               error={coins.error}
               online={online}
+              competition={{
+                name: bettingSeason?.name ?? "Liga Mediodía",
+                cup: bettingSeason?.competition_kind === "cup",
+              }}
+              claim={
+                coins.snapshot &&
+                !coins.snapshot.wallet &&
+                coins.snapshot.player_id &&
+                bettingSeason?.status === "active" &&
+                coins.snapshot.settings?.enabled
+                  ? coins.snapshot.settings.initial
+                  : null
+              }
+              onClaim={() => void coins.command("claim")}
+              onGoLive={() => navigate("live")}
+              playing={
+                !!coins.snapshot?.player_id &&
+                !!coins.snapshot.market &&
+                [
+                  ...coins.snapshot.market.signature.red,
+                  ...coins.snapshot.market.signature.blue,
+                ].includes(coins.snapshot.player_id)
+              }
               snapshot={{
                 balance: coins.snapshot?.wallet?.balance ?? 0,
                 tickets: coins.snapshot?.tickets ?? [],
@@ -771,6 +787,7 @@ export default function App() {
               online={online}
               demo={demo}
               onShop={() => navigate("shop")}
+              onBets={() => navigate("bets")}
               premiereSeasonId={
                 data.league.competitions_enabled && !demo
                   ? premiereSeason(data, liveUser)?.id

@@ -4,33 +4,33 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-16-saque-de-honor",
+  id: "2026-12-17-apuestas-claras",
   title: "Novedades de FutABLE",
   items: [
     {
-      icon: "👕",
-      title: "Saque de honor · nueva selección",
-      text: "Camiseta Rayo (80 coins), Grip de pista (65) y Base Saque (95). Integrados también sin 3D. Las compras anteriores siguen en tu colección.",
+      icon: "🎟️",
+      title: "Apuestas más claras",
+      text: "Arriba ves la partida abierta y quién juega en cada equipo. Las opciones van en lenguaje llano («2+ goles») y una barra fija te dice cuánto te juegas y cuánto ganas.",
+    },
+    {
+      icon: "💰",
+      title: "Todo en su sitio",
+      text: "Si te faltan coins, los recibes desde Apuestas. Tus boletos muestran lo que ganas si aciertas, y si estás en la pista te lo decimos antes de que lo intentes.",
+    },
+    {
+      icon: "🔘",
+      title: "Marcador de botones más rápido",
+      text: "Con el firmware nuevo, los goles ya no esperan a que la placa lea la partida. Al tocar el marcador en la tablet verás cuánto tardó el último gol y si la WiFi da cortes.",
     },
     {
       icon: "🪶",
-      title: "La app gasta mucho menos datos",
-      text: "La liga ya no se descarga entera a cada momento: las fotos se guardan en el móvil y solo se vuelven a bajar si alguien cambia la suya.",
+      title: "Aún menos datos",
+      text: "Solo se descargan las partidas nuevas y el resumen de coins ya no repite las fotos.",
     },
     {
-      icon: "🧯",
-      title: "Si algo falla, lo verás",
-      text: "En vez de una pantalla en blanco, la app explica que se ha detenido y te deja recargarla limpia o copiar el error para avisar.",
-    },
-    {
-      icon: "🛍️",
-      title: "La tienda va al grano",
-      text: "El catálogo aparece primero. Cara, pelo y equipación están en la pestaña «Mi muñeco».",
-    },
-    {
-      icon: "🔌",
-      title: "La tablet sabe si el marcador de botones está vivo",
-      text: "Arriba verás «Marcador conectado» o desde qué hora no da señal. Tócalo para ver el WiFi de la placa y si le quedan goles por enviar.",
+      icon: "👕",
+      title: "Saque de honor sigue en la tienda",
+      text: "Camiseta Rayo (80 coins), Grip de pista (65) y Base Saque (95).",
     },
   ],
 } as const;

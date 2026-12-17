@@ -447,7 +447,21 @@ export function useCoins(
         } else if (action === "ticket") {
           const m = state.market;
           const stake = Number(fields.stake);
-          const legs = (fields.legs ?? []) as Selection[];
+          // Mismo formato que recibe el servidor: el marcador viaja como
+          // win_goals/lose_goals. La simulación necesita también `score`.
+          const legs = (
+            (fields.legs ?? []) as (Selection & {
+              win_goals?: number;
+              lose_goals?: number;
+            })[]
+          ).map((leg) =>
+            leg.kind === "score" && !leg.score
+              ? {
+                  ...leg,
+                  score: { win: leg.win_goals!, lose: leg.lose_goals! },
+                }
+              : leg,
+          );
           if (state.excluded) throw Error("Tienes el autoveto activo");
           if (!m || m.status !== "open" || m.revision !== fields.revision)
             throw Error("La partida ha cambiado. Actualiza antes de apostar");
