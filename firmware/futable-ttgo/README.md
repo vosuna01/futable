@@ -61,15 +61,22 @@ La web solo deja sumar goles y guardar resultados del directo a quien está **fi
 
 ## 4. Qué hace por dentro
 
-Una tarea en segundo plano inicia sesión en Supabase, lee la liga, la temporada activa (y su `target`) y los nombres de los jugadores, y consulta `live_sessions` cada 2 s (incluye `target` de la sesión y `goal_log` con los goleadores). Cada botón se envía con la RPC `live_session_command`, acción `goal {team, delta, player}`, la misma que usa la tablet, con `operation_id` y `revision`:
+Dos tareas en segundo plano (core 0), cada una con **su propia conexión HTTPS persistente**:
 
-- Si se pierde la respuesta, se reintenta con el mismo `operation_id` y la web no lo duplica.
-- Si otro dispositivo ha cambiado la sesión entre medias, la placa relee y reintenta; si mientras tanto se guardó la partida, la pulsación se descarta para no sumarla a la siguiente.
-- La placa ya no envía `start` ni `result`.
-- El monitor serie (115200) muestra cada paso con el prefijo `[net]`.
+- **`cmd` (prioridad alta): solo goles y confirmaciones.** Cada botón se envía con la RPC `live_session_command`, acción `goal {team, delta, player}`, la misma que usa la tablet, con `operation_id` y `revision`. Cuando no hay nada que enviar, manda el latido por esa misma conexión, que así se mantiene abierta y el siguiente gol no paga el handshake TLS (~1–2 s en el ESP32).
+- **`poll`: sesión y lectura.** Inicia sesión en Supabase, lee la liga, la temporada (y su `target`) y los nombres de los jugadores, y consulta `live_sessions` cada 2 s (incluye `target` de la sesión y `goal_log` con los goleadores) con un plazo de 3 s: si la red tropieza, reintenta enseguida en lugar de esperar 8 s.
 
-- **Señal de vida:** cada `HEARTBEAT_MS` (5 s), con la sesión iniciada y sin goles en cola, envía un latido (`fw`, `rssi`, `uptime`, `pending`, `heap`, `err`) por Realtime Broadcast (`/realtime/v1/api/broadcast`, tema `scoreboard:<league_id>`). La tablet lo muestra como «Marcador conectado». Plazo de 2 s y sin reintentos: nunca retrasa un gol. `FW_VERSION` en `config.h` identifica la versión flasheada.
+Hasta la versión `2026-12-10` todo iba en una sola tarea en serie: una lectura atascada (8 s de timeout y reintentos) retrasaba los goles pulsados y se comía los latidos, y la tablet daba la placa por perdida aunque siguiera viva. Medido en producción el 17/12: la web contesta los goles en 0,26 s de media (p95 0,5 s); los retrasos estaban en la placa.
+
+- Si se pierde la respuesta de un gol, se reintenta (hasta 4 veces, 4 s cada una) con el mismo `operation_id` y la web no lo duplica.
+- Si otro dispositivo ha cambiado la sesión entre medias, la placa relee (por la conexión de goles, sin esperar a la otra tarea) y reintenta; si mientras tanto se guardó la partida, la pulsación se descarta para no sumarla a la siguiente.
+- Las lecturas que llegan fuera de orden (una revisión más antigua que la ya mostrada) se descartan.
+- La placa no envía `start`.
+- El monitor serie (115200) muestra cada paso con el prefijo `[net]`; cada gol indica el tiempo de la petición y el total desde la pulsación.
+
+- **Señal de vida:** cada `HEARTBEAT_MS` (4 s), con la sesión iniciada y sin goles en cola, envía un latido por Realtime Broadcast (`/realtime/v1/api/broadcast`, tema `scoreboard:<league_id>`) con `fw`, `rssi`, `uptime`, `pending`, `heap`, `err` y, desde `2026-12-17`, `lat` (ms desde la pulsación hasta la respuesta del último gol), `poll` (s desde la última lectura correcta), `fails` (peticiones sin respuesta) y `drops` (cortes de WiFi). La tablet lo muestra como «Marcador conectado», «va lento» (gol > 2 s o lectura > 10 s) o «WiFi débil», y al tocarlo enseña esas cifras. Plazo de 1,5 s y sin reintentos: nunca retrasa un gol. `FW_VERSION` en `config.h` identifica la versión flasheada.
 - **Liga y Copa a la vez:** la placa usa la temporada de la **sesión de la mesa** (`live_sessions.season_id`) para sus comandos y para los goles para ganar, y la relee si la mesa pasa de Liga a Copa (ver `docs/COPA-AFTERWORK.md`).
+- **WiFi:** sin ahorro de energía y a potencia máxima (19,5 dBm). Si la tablet sigue marcando cortes o «WiFi débil» (por debajo de −75 dBm), acerca la placa al router o pon un repetidor de 2,4 GHz cerca de la mesa: es lo que más mejora la latencia.
 
 Hay una versión anterior (registro manual con teclado 4x4 y números de jugador) que no está en este repositorio.
 

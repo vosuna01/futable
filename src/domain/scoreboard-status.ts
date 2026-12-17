@@ -1,7 +1,7 @@
 /**
  * Estado del marcador físico (ESP32) visto desde la tablet.
  *
- * La placa manda un latido cada 5 s por Realtime Broadcast. No se guarda en la
+ * La placa manda un latido cada 4-5 s por Realtime Broadcast. No se guarda en la
  * base de datos: si la tablet se recarga, espera al siguiente latido antes de
  * decir nada, para no dar por caído un marcador que sí funciona.
  */
@@ -19,16 +19,28 @@ export type ScoreboardBeat = {
   pending?: number;
   heap?: number;
   err?: string;
+  /** ms desde la pulsación hasta la respuesta del último gol (firmware ≥ 2026-12-17). */
+  lat?: number;
+  /** s desde la última lectura correcta de la partida (-1: ninguna aún). */
+  poll?: number;
+  /** Peticiones sin respuesta (timeout o red) desde el arranque. */
+  fails?: number;
+  /** Cortes de WiFi desde el arranque. */
+  drops?: number;
 };
 
 export type ScoreboardStatus =
   | { kind: "waiting" }
   | { kind: "unseen" }
-  | { kind: "online"; beat: ScoreboardBeat; weak: boolean }
+  | { kind: "online"; beat: ScoreboardBeat; weak: boolean; slow: boolean }
   | { kind: "lost"; beat: ScoreboardBeat };
 
 /** Por debajo de −75 dBm el ESP32 empieza a perder peticiones. */
 export const WEAK_RSSI = -75;
+/** Un gol que tarda más de esto en llegar a la web ya se nota en la mesa. */
+export const SLOW_GOAL_MS = 2000;
+/** La placa lee la partida cada 2 s: más de esto es que se ha quedado atrás. */
+export const STALE_POLL_S = 10;
 
 export function scoreboardStatus(
   beat: ScoreboardBeat | null,
@@ -44,6 +56,9 @@ export function scoreboardStatus(
     kind: "online",
     beat,
     weak: typeof beat.rssi === "number" && beat.rssi < WEAK_RSSI,
+    slow:
+      (beat.lat ?? 0) > SLOW_GOAL_MS ||
+      (typeof beat.poll === "number" && beat.poll > STALE_POLL_S),
   };
 }
 
@@ -63,6 +78,10 @@ export function parseBeat(payload: unknown, at: number): ScoreboardBeat | null {
     pending: num(p.pending),
     heap: num(p.heap),
     err: str(p.err) || undefined,
+    lat: num(p.lat),
+    poll: num(p.poll),
+    fails: num(p.fails),
+    drops: num(p.drops),
   };
 }
 
@@ -73,4 +92,11 @@ export function formatUptime(seconds: number) {
   return h < 24
     ? `${h} h ${m % 60} min`
     : `${Math.floor(h / 24)} d ${h % 24} h`;
+}
+
+/** «0,4 s» o «850 ms» para la latencia de un gol. */
+export function formatLatency(ms: number) {
+  return ms < 1000
+    ? `${Math.round(ms)} ms`
+    : `${(ms / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1 })} s`;
 }

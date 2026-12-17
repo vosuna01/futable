@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Cpu } from "lucide-react";
 import {
+  formatLatency,
   formatUptime,
   type ScoreboardStatus,
 } from "../domain/scoreboard-status";
@@ -17,8 +18,12 @@ export function ScoreboardChip({ status }: { status: ScoreboardStatus }) {
   const { label, tone } =
     status.kind === "online"
       ? {
-          label: status.weak ? "Marcador · WiFi débil" : "Marcador conectado",
-          tone: status.weak ? "weak" : "ok",
+          label: status.weak
+            ? "Marcador · WiFi débil"
+            : status.slow
+              ? "Marcador · va lento"
+              : "Marcador conectado",
+          tone: status.weak || status.slow ? "weak" : "ok",
         }
       : status.kind === "lost"
         ? {
@@ -52,6 +57,16 @@ export function ScoreboardChip({ status }: { status: ScoreboardStatus }) {
                 <span>Encendido: {formatUptime(beat.uptime)}</span>
               )}
               {!!beat.pending && <span>Goles por enviar: {beat.pending}</span>}
+              {!!beat.lat && (
+                <span>Último gol enviado en {formatLatency(beat.lat)}</span>
+              )}
+              {beat.poll !== undefined && beat.poll >= 0 && (
+                <span>Partida leída hace {beat.poll} s</span>
+              )}
+              {!!beat.drops && <span>Cortes de WiFi: {beat.drops}</span>}
+              {!!beat.fails && (
+                <span>Peticiones sin respuesta: {beat.fails}</span>
+              )}
               {beat.fw && <span>Firmware: {beat.fw}</span>}
               {beat.err && <span>Aviso: {beat.err}</span>}
             </>

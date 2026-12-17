@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatLatency,
   formatUptime,
   LOST_MS,
   parseBeat,
@@ -41,8 +42,35 @@ describe("estado del marcador", () => {
       pending: undefined,
       heap: undefined,
       err: undefined,
+      lat: undefined,
+      poll: undefined,
+      fails: undefined,
+      drops: undefined,
     });
     expect(parseBeat({ fw: "a".repeat(200) }, 5)?.fw).toHaveLength(64);
+  });
+
+  it("marca el marcador como lento si los goles tardan o deja de leer", () => {
+    expect(scoreboardStatus({ at: 0, lat: 400, poll: 1 }, 0, 0)).toMatchObject({
+      kind: "online",
+      slow: false,
+    });
+    expect(scoreboardStatus({ at: 0, lat: 3500 }, 0, 0)).toMatchObject({
+      slow: true,
+    });
+    expect(scoreboardStatus({ at: 0, poll: 25 }, 0, 0)).toMatchObject({
+      slow: true,
+    });
+    // Firmware anterior: sin métricas, nunca «lento».
+    expect(scoreboardStatus({ at: 0 }, 0, 0)).toMatchObject({ slow: false });
+    expect(
+      parseBeat({ lat: 420, poll: -1, fails: 3, drops: 1 }, 5),
+    ).toMatchObject({ lat: 420, poll: -1, fails: 3, drops: 1 });
+  });
+
+  it("formatea la latencia de un gol", () => {
+    expect(formatLatency(420)).toBe("420 ms");
+    expect(formatLatency(1530)).toBe("1,5 s");
   });
 
   it("formatea el tiempo encendido", () => {

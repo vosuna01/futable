@@ -47,13 +47,23 @@
 // ganador la confirme sin querer).
 #define CONFIRM_AFTER_MS   2000
 #define POLL_MS            2000    // cada cuánto se consulta la partida en directo
-#define RETRY_MS           10000   // reintento si falla el login o la web no responde
+#define RETRY_MS           5000    // reintento si falla el login o la web no responde
 #define DATA_REFRESH_MS    600000  // releer temporada y jugadores cada 10 min
-#define HTTP_TIMEOUT_MS    8000
-// Señal de vida para la tablet («Marcador conectado»). Solo se envía con la
-// sesión iniciada y nunca retrasa un gol: si falla, espera al siguiente.
-#define HEARTBEAT_MS       5000
-#define FW_VERSION         "2026-12-10"
+#define HTTP_TIMEOUT_MS    8000    // login y datos de la liga (no tienen prisa)
+// La lectura de la partida tiene plazo corto: la web responde en ~0,1 s, así que
+// si en 3 s no hay respuesta es que la red ha tropezado y conviene reintentar ya.
+#define POLL_TIMEOUT_MS    3000
+// Goles: la web responde en ~0,3 s (p95 0,5 s). Cada intento espera hasta 4 s y
+// se reintenta con el mismo operation_id (la web no lo duplica).
+#define CMD_TIMEOUT_MS     4000
+#define CMD_RETRY_MS       300
+#define CMD_ATTEMPTS       4
+// Señal de vida para la tablet («Marcador conectado»). Va por la conexión de los
+// goles (la mantiene abierta) y nunca retrasa uno: se envía solo si no hay
+// ninguno en cola y con plazo corto.
+#define HEARTBEAT_MS       4000
+#define BEAT_TIMEOUT_MS    1500
+#define FW_VERSION         "2026-12-17"
 #define DEFAULT_TARGET     3       // goles para ganar si ni la sesión ni la temporada lo indican
 #define MAX_PLAYERS        128     // jugadores de la liga que se guardan para los nombres
 // 1 = no verificar el certificado HTTPS (SOLO para depurar si falla la conexión).
