@@ -4,12 +4,14 @@
 
 Medición en producción tras el snapshot ligero: el tráfico seguía en ~450 MB por día laborable (~10 GB/mes, el doble de la cuota del plan gratuito). En la hora de comida hubo 255 llamadas a `league_snapshot_lite` (0,75 MB, de los que 0,73 MB son `matches`) y 516 a `coins_snapshot` (0,17 MB, de los que 0,16 MB son fotos en `standings[].avatar_url`).
 
-Migración `20261217120000_delta_snapshots.sql` (**pendiente de aplicar**). No modifica ninguna función existente. Guardas: `league_snapshot_lite` `cdab418b94dc47c479bdf29e4e1ef240` y `coins_snapshot` `dbb32a3b5de68f0f71f9614c2f21d42b`, comprobadas contra producción y contra la cadena de migraciones en PGlite. Añade:
+Migración `20261217120000_delta_snapshots.sql` (**aplicada el 18/12/2026** en `foogrwxbycncnifbwlpe`, una sola vez, tras comprobar que no existían `league_snapshot_delta` ni `coins_snapshot_lite` y que las guardas coincidían en producción). No modifica ninguna función existente. Guardas: `league_snapshot_lite` `cdab418b94dc47c479bdf29e4e1ef240` y `coins_snapshot` `dbb32a3b5de68f0f71f9614c2f21d42b`, comprobadas contra producción y contra la cadena de migraciones en PGlite. Añade:
 
 - `league_snapshot_delta(p_league, p_matches_hash, p_since)`: el ligero más `matches_hash` y `matches_mode` (`same` sin partidas, `append` solo las creadas después de `p_since` si las anteriores no cambiaron, `full` el historial entero si cambió alguna anterior).
 - `coins_snapshot_lite(p_league, p_season)`: `coins_snapshot` sin las fotos de la clasificación, que la app completa con las de la liga.
 
 Tamaños medidos con datos reales (jugador, transacción `read only`): snapshot sin cambios 747 KB → 14,7 KB; una partida nueva añade ~1,3 KB; coins 170 KB → 5,3 KB. Estimación: ~12 MB por día laborable.
+
+Verificación tras aplicarla (18/12, transacción `read only` como jugador de la liga `e51ccd56-…`, temporada de liga activa): `league_snapshot_delta` sin huella → `full`, 785 KB; con la huella vigente → `same`, 16,7 KB. `coins_snapshot` 366 KB → `coins_snapshot_lite` 21 KB, sin ninguna imagen; lo que queda es el ledger, boletos y apuestas propios del jugador, por eso varía de una cuenta a otra.
 
 Cliente: escalera delta → ligero → completo según lo que exista en el servidor (PGRST202), así que el código puede publicarse antes que la migración. Vuelta atrás: revertir el commit del cliente; las funciones nuevas pueden quedarse.
 
