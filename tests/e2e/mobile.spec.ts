@@ -1,4 +1,19 @@
 import { test, expect, type Page } from "@playwright/test";
+/** Historial: en la barra lateral, o en el móvil dentro de Rankings. */
+async function irAHistorial(page: Page) {
+  const side = page
+    .locator(".sidebar")
+    .getByRole("button", { name: "Historial", exact: true });
+  if (await side.isVisible()) return side.click();
+  await page
+    .locator(".bottom-nav")
+    .getByRole("button", { name: "Rankings", exact: true })
+    .click();
+  await page
+    .locator(".page-switch")
+    .getByRole("button", { name: "Historial", exact: true })
+    .click();
+}
 /** El registro manual vive ahora en Administración, no en Inicio. */
 async function abrirNuevaPartida(page: Page) {
   const link = page
@@ -108,10 +123,7 @@ test("registra desde móvil, confirma y reconstruye los rankings", async ({
   expect(await page.locator(".stats-strip>div").first().innerText()).not.toBe(
     before,
   );
-  await page
-    .locator(isMobile ? ".bottom-nav" : ".sidebar")
-    .getByRole("button", { name: "Historial", exact: true })
-    .click();
+  await irAHistorial(page);
   await expect(
     page.getByRole("heading", { name: "El historial." }),
   ).toBeVisible();

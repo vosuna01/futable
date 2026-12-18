@@ -12,6 +12,8 @@ import "./auth.css";
 import "./coins.css";
 import "./season-countdown.css";
 import "./usability.css";
+// Último: capa de pulido que unifica navegación, pestañas y tipografía.
+import "./polish.css";
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ErrorBoundary>

@@ -1,4 +1,19 @@
 import { test, expect, type Page } from "@playwright/test";
+/** Historial: en la barra lateral, o en el móvil dentro de Rankings. */
+async function irAHistorial(page: Page) {
+  const side = page
+    .locator(".sidebar")
+    .getByRole("button", { name: "Historial", exact: true });
+  if (await side.isVisible()) return side.click();
+  await page
+    .locator(".bottom-nav")
+    .getByRole("button", { name: "Rankings", exact: true })
+    .click();
+  await page
+    .locator(".page-switch")
+    .getByRole("button", { name: "Historial", exact: true })
+    .click();
+}
 /** El acceso al directo: tarjeta en Inicio, barra lateral o botón Jugar. */
 async function irADirecto(page: Page) {
   const card = page.locator(".live-entry");
@@ -84,13 +99,7 @@ test("ficha, arranca por orden de llegada y rota dejando a uno esperando", async
   await expect(page.locator(".live-queue li")).toHaveCount(1);
   await keepPosts(page);
 
-  await page
-    .locator(".bottom-nav")
-    .getByRole("button", { name: "Historial" })
-    .or(page.locator(".sidebar").getByRole("button", { name: "Historial" }))
-    .filter({ visible: true })
-    .first()
-    .click();
+  await irAHistorial(page);
   await expect(page.locator(".history-grid .panel").first()).toContainText(
     "Victoria registrada sin marcador",
   );
@@ -125,13 +134,7 @@ test("el marcador en vivo manda y se puede anular un gol", async ({ page }) => {
   await keepPosts(page);
   // A new match always starts from zero.
   await expect(board.getByLabel("Goles Madrid")).toHaveText("0");
-  await page
-    .locator(".bottom-nav")
-    .getByRole("button", { name: "Historial" })
-    .or(page.locator(".sidebar").getByRole("button", { name: "Historial" }))
-    .filter({ visible: true })
-    .first()
-    .click();
+  await irAHistorial(page);
   await expect(page.locator(".history-grid .panel").first()).toContainText("1");
 });
 

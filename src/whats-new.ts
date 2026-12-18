@@ -4,33 +4,33 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-18-directo-y-apuestas",
+  id: "2026-12-18-app-renovada",
   title: "Novedades de FutABLE",
   items: [
     {
       icon: "⚽",
       title: "El marcador, lo primero",
-      text: "En Partida en directo el marcador y los botones de gol están arriba del todo. El pronóstico y las cuotas pasan debajo, más compactos.",
-    },
-    {
-      icon: "✅",
-      title: "«Gana» sin sustos",
-      text: "El botón de ganar queda en segundo plano y se ilumina cuando un equipo llega al objetivo, para no pulsarlo sin querer al marcar.",
+      text: "En Partida en directo el marcador y los botones de gol están arriba. «Gana» se ilumina cuando un equipo llega al objetivo, para no pulsarlo sin querer.",
     },
     {
       icon: "🎟️",
       title: "Apuestas en tres pasos",
-      text: "1, quién gana (toca la pareja); 2, el marcador exacto; 3, goleadores, que se despliegan solo si los quieres.",
-    },
-    {
-      icon: "💰",
-      title: "Importe y botón juntos",
-      text: "En la barra del boleto eliges 5, 15 o 25 coins y apuestas sin bajar hasta el final.",
+      text: "Toca la pareja que crees que gana, afina el marcador y, si quieres, despliega los goleadores. El importe y el botón de apostar van juntos en la barra del boleto.",
     },
     {
       icon: "🎡",
       title: "Giro gratis a la vista",
       text: "Si aún no has girado la ruleta hoy, te avisamos junto a tu saldo. La ayuda y el autoveto están en «Cómo funcionan las apuestas».",
+    },
+    {
+      icon: "📱",
+      title: "Barra inferior más limpia",
+      text: "Cinco botones: Inicio, Rankings, Jugar, Apuestas y Club. El Historial está dentro de Rankings y la Tienda dentro de Club, con un selector arriba.",
+    },
+    {
+      icon: "🏠",
+      title: "Inicio al grano",
+      text: "La clasificación y la última partida aparecen justo después de tu temporada. Textos pequeños más legibles y pestañas en una sola línea.",
     },
   ],
 } as const;

@@ -1,4 +1,19 @@
 import { test, expect, type Page } from "@playwright/test";
+/** Historial: en la barra lateral, o en el móvil dentro de Rankings. */
+async function irAHistorial(page: Page) {
+  const side = page
+    .locator(".sidebar")
+    .getByRole("button", { name: "Historial", exact: true });
+  if (await side.isVisible()) return side.click();
+  await page
+    .locator(".bottom-nav")
+    .getByRole("button", { name: "Rankings", exact: true })
+    .click();
+  await page
+    .locator(".page-switch")
+    .getByRole("button", { name: "Historial", exact: true })
+    .click();
+}
 /** El acceso al directo: tarjeta en Inicio, barra lateral o botón Jugar. */
 async function irADirecto(page: Page) {
   const card = page.locator(".live-entry");
@@ -52,7 +67,7 @@ test("el historial carga por bloques y permite recuperar una búsqueda vacía", 
 }) => {
   await page.clock.setFixedTime(new Date("2026-11-11T12:00:00Z"));
   await demo(page);
-  await nav(page, /^Historial$/);
+  await irAHistorial(page);
   await expect(page.locator(".history-grid>article")).toHaveCount(12);
   await page.getByRole("button", { name: "Ver 12 partidas más" }).click();
   await expect(page.locator(".history-grid>article")).toHaveCount(24);

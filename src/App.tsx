@@ -89,6 +89,17 @@ const nav = [
   ["club", "Club", Trophy],
   ["shop", "Tienda", ShoppingBag],
 ] as const;
+/** En el móvil, pares de secciones que comparten botón en la barra inferior. */
+const SECTIONS = [
+  [
+    ["rankings", "Clasificación"],
+    ["history", "Historial"],
+  ],
+  [
+    ["club", "Club"],
+    ["shop", "Tienda"],
+  ],
+] as const;
 export default function App() {
   const league = useLeague();
   const { data, demo, online, synced, live } = league;
@@ -707,6 +718,26 @@ export default function App() {
               }
             />
           )}
+          {SECTIONS.map(
+            (pair) =>
+              pair.some(([key]) => key === page) && (
+                <div
+                  key={pair[0][0]}
+                  className="page-switch"
+                  aria-label="Sección"
+                >
+                  {pair.map(([key, label]) => (
+                    <button
+                      key={key}
+                      aria-pressed={page === key}
+                      onClick={() => navigate(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              ),
+          )}
           {page === "shop" && (
             <Shop
               me={ownPlayer}
@@ -807,19 +838,6 @@ export default function App() {
                   </h1>
                 </div>
               </div>
-              {!liveMatch.session && liveMatch.lastClosed && (
-                <button
-                  className="secondary session-trigger"
-                  onClick={() => setLastSession(true)}
-                >
-                  <BarChart3 size={17} /> Tu última sesión ·{" "}
-                  {date(
-                    liveMatch.lastClosed.updated_at ||
-                      liveMatch.lastClosed.created_at ||
-                      "",
-                  )}
-                </button>
-              )}
               {ownPlayer && ownStats && (
                 <section className="personal-season" aria-label="Tu temporada">
                   <button
@@ -874,6 +892,99 @@ export default function App() {
                     </div>
                   </div>
                 </section>
+              )}
+              {/* Lo que se consulta a diario (clasificación y última partida)
+                  va antes que las cifras de la liga. */}
+              <div className="dashboard-grid">
+                <div>
+                  <SectionTitle title="La clasificación" />
+                  <div className="panel">
+                    <div className="panel-subtitle">
+                      <span className="chip gold-chip">MMR</span>
+                      <span>
+                        {season?.rating_epoch
+                          ? "El MMR decide; 3 días para clasificarte."
+                          : "El MMR decide."}
+                      </span>
+                    </div>
+                    {season?.rating_epoch && mmr ? (
+                      <ol className="home-mmr-list">
+                        {mmrStandings(mmr, rankablePlayers(data.players))
+                          .slice(0, 5)
+                          .map((r) => (
+                            <li key={r.player.id}>
+                              <button
+                                className="player-name"
+                                onClick={() => showPlayer(r.player.id)}
+                              >
+                                <Avatar player={r.player} size="small" />
+                                <span>
+                                  {r.player.name}
+                                  <small>
+                                    {r.position
+                                      ? `${r.position}º`
+                                      : "Provisional"}
+                                  </small>
+                                </span>
+                              </button>
+                              <strong>
+                                {Math.round(r.internal)} <small>MMR</small>
+                              </strong>
+                            </li>
+                          ))}
+                      </ol>
+                    ) : (
+                      <RankTable
+                        rows={rows.filter((x) => x.games > 0)}
+                        compact
+                        onPlayer={showPlayer}
+                        mmrOf={mmrShown}
+                        top={5}
+                      />
+                    )}
+                    <button
+                      className="leader-profile ranking-more"
+                      onClick={() => navigate("rankings")}
+                    >
+                      Ver la clasificación completa
+                      <ArrowRight size={16} />
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <SectionTitle title="La última partida" />
+                  <div className="panel latest-result">
+                    {last ? (
+                      <Result
+                        match={last}
+                        players={data.players}
+                        mmrDeltas={mmr ? matchDeltas(mmr, last.id) : undefined}
+                      />
+                    ) : (
+                      <Empty />
+                    )}
+                    <button
+                      className="leader-profile"
+                      onClick={() => navigate("history")}
+                    >
+                      Ver historial completo
+                      <ArrowRight size={16} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+              {!liveMatch.session && liveMatch.lastClosed && (
+                <button
+                  className="secondary session-trigger"
+                  onClick={() => setLastSession(true)}
+                >
+                  <BarChart3 size={17} /> Tu última sesión ·{" "}
+                  {date(
+                    liveMatch.lastClosed.updated_at ||
+                      liveMatch.lastClosed.created_at ||
+                      "",
+                  )}
+                </button>
               )}
               <div className="hero-grid">
                 <section className="panel leader-card">
@@ -1004,84 +1115,6 @@ export default function App() {
                   <strong>{pair ? pct(pair.raw) : "—"}</strong>
                 </article>
               </div>
-              <div className="dashboard-grid">
-                <div>
-                  <SectionTitle title="La clasificación" />
-                  <div className="panel">
-                    <div className="panel-subtitle">
-                      <span className="chip gold-chip">MMR</span>
-                      <span>
-                        {season?.rating_epoch
-                          ? "El MMR decide; 3 días para clasificarte."
-                          : "El MMR decide."}
-                      </span>
-                    </div>
-                    {season?.rating_epoch && mmr ? (
-                      <ol className="home-mmr-list">
-                        {mmrStandings(mmr, rankablePlayers(data.players))
-                          .slice(0, 5)
-                          .map((r) => (
-                            <li key={r.player.id}>
-                              <button
-                                className="player-name"
-                                onClick={() => showPlayer(r.player.id)}
-                              >
-                                <Avatar player={r.player} size="small" />
-                                <span>
-                                  {r.player.name}
-                                  <small>
-                                    {r.position
-                                      ? `${r.position}º`
-                                      : "Provisional"}
-                                  </small>
-                                </span>
-                              </button>
-                              <strong>
-                                {Math.round(r.internal)} <small>MMR</small>
-                              </strong>
-                            </li>
-                          ))}
-                      </ol>
-                    ) : (
-                      <RankTable
-                        rows={rows.filter((x) => x.games > 0)}
-                        compact
-                        onPlayer={showPlayer}
-                        mmrOf={mmrShown}
-                        top={5}
-                      />
-                    )}
-                    <button
-                      className="leader-profile ranking-more"
-                      onClick={() => navigate("rankings")}
-                    >
-                      Ver la clasificación completa
-                      <ArrowRight size={16} />
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <SectionTitle title="La última partida" />
-                  <div className="panel latest-result">
-                    {last ? (
-                      <Result
-                        match={last}
-                        players={data.players}
-                        mmrDeltas={mmr ? matchDeltas(mmr, last.id) : undefined}
-                      />
-                    ) : (
-                      <Empty />
-                    )}
-                    <button
-                      className="leader-profile"
-                      onClick={() => navigate("history")}
-                    >
-                      Ver historial completo
-                      <ArrowRight size={16} />
-                    </button>
-                  </div>
-                </div>
-              </div>
             </>
           )}
           {page === "rankings" && !selected && (
@@ -1142,19 +1175,26 @@ export default function App() {
       </div>
       <nav className="bottom-nav">
         {nav
-          .filter(([key]) => key !== "shop")
-          .map(([key, label, Icon], i) => (
-            <button
-              key={key}
-              className={page === key ? "active" : ""}
-              aria-current={page === key ? "page" : undefined}
-              onClick={() => navigate(key)}
-            >
-              {i === 2 && <span className="nav-gap" />}
-              <Icon size={21} />
-              <span>{i === 1 ? "Rankings" : label}</span>
-            </button>
-          ))}
+          .filter(([key]) => key !== "shop" && key !== "history")
+          .map(([key, label, Icon], i) => {
+            // Historial y Tienda viven dentro de Rankings y Club en el móvil.
+            const here =
+              page === key ||
+              (key === "rankings" && page === "history") ||
+              (key === "club" && page === "shop");
+            return (
+              <button
+                key={key}
+                className={here ? "active" : ""}
+                aria-current={here ? "page" : undefined}
+                onClick={() => navigate(key)}
+              >
+                {i === 2 && <span className="nav-gap" />}
+                <Icon size={21} />
+                <span>{i === 1 ? "Rankings" : label}</span>
+              </button>
+            );
+          })}
         <button
           className={`mobile-add ${page === "live" ? "selected" : ""}`}
           onClick={() => navigate("live")}
