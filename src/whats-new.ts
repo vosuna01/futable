@@ -4,33 +4,33 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-17-apuestas-claras",
+  id: "2026-12-18-directo-y-apuestas",
   title: "Novedades de FutABLE",
   items: [
     {
+      icon: "⚽",
+      title: "El marcador, lo primero",
+      text: "En Partida en directo el marcador y los botones de gol están arriba del todo. El pronóstico y las cuotas pasan debajo, más compactos.",
+    },
+    {
+      icon: "✅",
+      title: "«Gana» sin sustos",
+      text: "El botón de ganar queda en segundo plano y se ilumina cuando un equipo llega al objetivo, para no pulsarlo sin querer al marcar.",
+    },
+    {
       icon: "🎟️",
-      title: "Apuestas más claras",
-      text: "Arriba ves la partida abierta y quién juega en cada equipo. Las opciones van en lenguaje llano («2+ goles») y una barra fija te dice cuánto te juegas y cuánto ganas.",
+      title: "Apuestas en tres pasos",
+      text: "1, quién gana (toca la pareja); 2, el marcador exacto; 3, goleadores, que se despliegan solo si los quieres.",
     },
     {
       icon: "💰",
-      title: "Todo en su sitio",
-      text: "Si te faltan coins, los recibes desde Apuestas. Tus boletos muestran lo que ganas si aciertas, y si estás en la pista te lo decimos antes de que lo intentes.",
+      title: "Importe y botón juntos",
+      text: "En la barra del boleto eliges 5, 15 o 25 coins y apuestas sin bajar hasta el final.",
     },
     {
-      icon: "🔘",
-      title: "Marcador de botones más rápido",
-      text: "Con el firmware nuevo, los goles ya no esperan a que la placa lea la partida. Al tocar el marcador en la tablet verás cuánto tardó el último gol y si la WiFi da cortes.",
-    },
-    {
-      icon: "🪶",
-      title: "Aún menos datos",
-      text: "Solo se descargan las partidas nuevas y el resumen de coins ya no repite las fotos.",
-    },
-    {
-      icon: "👕",
-      title: "Saque de honor sigue en la tienda",
-      text: "Camiseta Rayo (80 coins), Grip de pista (65) y Base Saque (95).",
+      icon: "🎡",
+      title: "Giro gratis a la vista",
+      text: "Si aún no has girado la ruleta hoy, te avisamos junto a tu saldo. La ayuda y el autoveto están en «Cómo funcionan las apuestas».",
     },
   ],
 } as const;

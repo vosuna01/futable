@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Ban,
+  ChevronDown,
   Coins,
   Dices,
   Swords,
@@ -93,6 +94,8 @@ export function BetsWindow({
   const [scorers, setScorers] = useState<Selection[]>([]);
   const [stake, setStake] = useState(5);
   const [confirmBan, setConfirmBan] = useState(false);
+  const [showScorers, setShowScorers] = useState(false);
+  const rouletteRef = useRef<HTMLElement>(null);
   // Giro en curso: se guarda el saldo previo para saber cuánto ha tocado.
   const [spin, setSpin] = useState<{ before: number } | null>(null);
   const [won, setWon] = useState<number | null>(null);
@@ -187,7 +190,11 @@ export function BetsWindow({
   };
 
   const roulette = (
-    <section className="bets-roulette" aria-label="Ruleta del día">
+    <section
+      className="bets-roulette"
+      aria-label="Ruleta del día"
+      ref={rouletteRef}
+    >
       <div className={`bets-wheel ${spin ? "turning" : ""}`}>
         <div className="bets-wheel-face" aria-hidden="true">
           {PRIZES.map((n, i) => (
@@ -289,6 +296,22 @@ export function BetsWindow({
             </p>
           )
         )}
+        {!snapshot.excluded &&
+          snapshot.spinOpen &&
+          !snapshot.spunToday &&
+          claim == null && (
+            <button
+              className="bets-spin-chip"
+              onClick={() =>
+                rouletteRef.current?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "center",
+                })
+              }
+            >
+              <Dices size={15} /> Giro gratis disponible
+            </button>
+          )}
       </div>
 
       {snapshot.excluded ? (
@@ -336,28 +359,17 @@ export function BetsWindow({
               <i aria-hidden="true" /> Abiertas hasta el primer gol · a {target}{" "}
               goles
             </p>
-            <div className="bets-lineups">
-              {sides.map((team) => (
-                <div key={team} className={`bets-lineup ${team}`}>
-                  <strong>{teamNames[team]}</strong>
-                  {courtPlayers(team).map((p) => (
-                    <span key={p.id}>
-                      <Avatar player={p} size="small" />
-                      {p.name}
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="bets-group">
-            <h2>¿Quién gana?</h2>
-            <div className="bets-options">
+            <h2>
+              <span className="bets-step" aria-hidden="true">
+                1
+              </span>
+              ¿Quién gana?
+            </h2>
+            <div className="bets-options bets-winners">
               {sides.map((team) => (
                 <button
                   key={team}
-                  className={`bets-option ${team} ${winner === team ? "picked" : ""}`}
+                  className={`bets-option bets-winner ${team} ${winner === team ? "picked" : ""}`}
                   aria-pressed={winner === team}
                   onClick={() => {
                     if (winner === team) {
@@ -369,7 +381,15 @@ export function BetsWindow({
                     }
                   }}
                 >
-                  <span>{teamNames[team]}</span>
+                  <span className="bets-winner-team">{teamNames[team]}</span>
+                  <span className="bets-winner-players">
+                    {courtPlayers(team).map((p) => (
+                      <span key={p.id}>
+                        <Avatar player={p} size="small" />
+                        {p.name}
+                      </span>
+                    ))}
+                  </span>
                   <b>{(market.odds?.[team] ?? 0).toFixed(2)}</b>
                 </button>
               ))}
@@ -378,7 +398,12 @@ export function BetsWindow({
 
           {winner && (
             <section className="bets-group">
-              <h2>Afina el marcador</h2>
+              <h2>
+                <span className="bets-step" aria-hidden="true">
+                  2
+                </span>
+                Afina el marcador
+              </h2>
               <p className="rule-note">
                 Opcional. Paga más, y sustituye a la apuesta al ganador porque
                 ya la incluye.
@@ -410,49 +435,63 @@ export function BetsWindow({
           )}
 
           <section className="bets-group">
-            <h2>¿Quién marcará?</h2>
-            <p className="rule-note">
-              Opcional. Elige cuántos goles mete como mínimo un jugador.
-            </p>
-            {sides.map((team) => (
-              <div key={team} className={`bets-team ${team}`}>
-                <h3>{teamNames[team]}</h3>
-                {courtPlayers(team).map((player) => (
-                  <div className="bets-player" key={player.id}>
-                    <span>
-                      <Avatar player={player} size="small" />
-                      {player.name}
-                    </span>
-                    <div className="bets-lines">
-                      {Array.from({ length: target }, (_, i) => i + 1).map(
-                        (line) => {
-                          const sel: Selection = {
-                            kind: "scorer",
-                            player_id: player.id,
-                            line,
-                          };
-                          const picked = scorers.some(
-                            (s) => s.player_id === player.id && s.line === line,
-                          );
-                          return (
-                            <button
-                              key={line}
-                              className={`bets-line ${picked ? "picked" : ""}`}
-                              aria-pressed={picked}
-                              aria-label={`${player.name} marca ${lineLabel(line)}, cuota ${oddsOf(sel).toFixed(2)}`}
-                              onClick={() => toggleScorer(player.id, line)}
-                            >
-                              {lineLabel(line)}
-                              <b>{oddsOf(sel).toFixed(2)}</b>
-                            </button>
-                          );
-                        },
-                      )}
+            <button
+              className="bets-toggle"
+              aria-expanded={showScorers || scorers.length > 0}
+              onClick={() => setShowScorers((v) => !v)}
+            >
+              <span className="bets-step" aria-hidden="true">
+                {winner ? 3 : 2}
+              </span>
+              <span>
+                <strong>¿Quién marcará?</strong>
+                <small>
+                  Opcional · cuántos goles mete como mínimo un jugador
+                </small>
+              </span>
+              <ChevronDown size={18} />
+            </button>
+            {(showScorers || scorers.length > 0) &&
+              sides.map((team) => (
+                <div key={team} className={`bets-team ${team}`}>
+                  <h3>{teamNames[team]}</h3>
+                  {courtPlayers(team).map((player) => (
+                    <div className="bets-player" key={player.id}>
+                      <span>
+                        <Avatar player={player} size="small" />
+                        {player.name}
+                      </span>
+                      <div className="bets-lines">
+                        {Array.from({ length: target }, (_, i) => i + 1).map(
+                          (line) => {
+                            const sel: Selection = {
+                              kind: "scorer",
+                              player_id: player.id,
+                              line,
+                            };
+                            const picked = scorers.some(
+                              (s) =>
+                                s.player_id === player.id && s.line === line,
+                            );
+                            return (
+                              <button
+                                key={line}
+                                className={`bets-line ${picked ? "picked" : ""}`}
+                                aria-pressed={picked}
+                                aria-label={`${player.name} marca ${lineLabel(line)}, cuota ${oddsOf(sel).toFixed(2)}`}
+                                onClick={() => toggleScorer(player.id, line)}
+                              >
+                                {lineLabel(line)}
+                                <b>{oddsOf(sel).toFixed(2)}</b>
+                              </button>
+                            );
+                          },
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            ))}
+                  ))}
+                </div>
+              ))}
           </section>
 
           <section className="bets-slip" ref={slipRef} aria-label="Tu boleto">
@@ -489,17 +528,6 @@ export function BetsWindow({
                   ))}
                 </ul>
                 <div className="bets-quick">
-                  {QUICK.map((n) => (
-                    <button
-                      key={n}
-                      className={`bets-chip ${stake === n ? "picked" : ""}`}
-                      aria-pressed={stake === n}
-                      disabled={n > left || n > snapshot.balance}
-                      onClick={() => setStake(n)}
-                    >
-                      {n}
-                    </button>
-                  ))}
                   <label>
                     Otra cantidad
                     <input
@@ -542,6 +570,19 @@ export function BetsWindow({
                   {stake} → ganas {ticketReturn(stake, total)}
                 </strong>
               </button>
+              <div className="bets-bar-stake" aria-label="Importe">
+                {QUICK.map((n) => (
+                  <button
+                    key={n}
+                    className={`bets-chip ${stake === n ? "picked" : ""}`}
+                    aria-pressed={stake === n}
+                    disabled={n > left || n > snapshot.balance}
+                    onClick={() => setStake(n)}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
               <button className="primary" disabled={!canBet} onClick={place}>
                 Apostar {stake} coins
               </button>
@@ -573,14 +614,28 @@ export function BetsWindow({
 
       {roulette}
 
-      {!snapshot.excluded && (
-        <button
-          className="text-button bets-ban"
-          onClick={() => setConfirmBan(true)}
-        >
-          <Ban size={15} /> Autovetarme de las apuestas
-        </button>
-      )}
+      <details className="bets-help">
+        <summary>Cómo funcionan las apuestas</summary>
+        <ul>
+          <li>
+            Están abiertas desde que empieza la partida hasta el primer gol.
+          </li>
+          <li>
+            Si combinas varias cuotas en un boleto se multiplican: pagan más,
+            pero tienes que acertarlas todas.
+          </li>
+          <li>Quien está en la pista no puede apostar en su partida.</li>
+          <li>La ruleta da un giro gratis al día, de lunes a viernes.</li>
+        </ul>
+        {!snapshot.excluded && (
+          <button
+            className="text-button bets-ban"
+            onClick={() => setConfirmBan(true)}
+          >
+            <Ban size={15} /> Autovetarme de las apuestas
+          </button>
+        )}
+      </details>
 
       {confirmBan && (
         <Modal title="Autovetarte" onClose={() => setConfirmBan(false)}>

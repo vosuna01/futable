@@ -216,17 +216,15 @@ export function LiveMatch({
       <div className="live-heading">
         <div>
           <h1>
-            <Radio /> Partida en directo<span>.</span>
+            <Radio />
+            <span>
+              Partida en directo<i>.</i>
+            </span>
           </h1>
-          {onTablet && (
-            <button className="secondary live-tablet-link" onClick={onTablet}>
-              <Tablet size={17} /> Modo tablet de pared
-            </button>
-          )}
         </div>
         {me && !signedUp && session && (
           <button
-            className="primary"
+            className="primary live-join"
             disabled={busy || !online || !activeSeason}
             onClick={() => void run("join", { players: [me.id] })}
           >
@@ -290,35 +288,31 @@ export function LiveMatch({
         </div>
       ) : (
         <>
-          <div
-            className={`live-status ${signedUp ? "in" : "out"}`}
-            role="status"
-          >
-            <Ticket size={19} />
-            <strong>
-              {playing
-                ? "Estás jugando"
-                : waitingAt >= 0
-                  ? "Estás fichado"
-                  : data.role === "admin"
-                    ? "Administras la liga"
-                    : "No estás fichado"}
-            </strong>
-            <span>
-              {playing
-                ? "Ahora mismo en la pista"
-                : waitingAt >= 0
-                  ? `${waitingAt + 1}º de la cola · ${state?.court && waitingAt < 2 ? "entras en la próxima pareja" : `${waitingAt} por delante`}`
-                  : "Toca Fitxo para entrar en la cola"}
-            </span>
-          </div>
-
-          <button
-            className="secondary session-trigger"
-            onClick={() => setShowStats(true)}
-          >
-            <BarChart3 size={17} /> Mi sesión actual
-          </button>
+          {/* Sin fichar, el botón Fitxo de la cabecera ya lo dice todo. */}
+          {(signedUp || !me) && (
+            <div
+              className={`live-status ${signedUp ? "in" : "out"}`}
+              role="status"
+            >
+              <Ticket size={19} />
+              <strong>
+                {playing
+                  ? "Estás jugando"
+                  : waitingAt >= 0
+                    ? "Estás fichado"
+                    : data.role === "admin"
+                      ? "Administras la liga"
+                      : "No estás fichado"}
+              </strong>
+              <span>
+                {playing
+                  ? "Ahora mismo en la pista"
+                  : waitingAt >= 0
+                    ? `${waitingAt + 1}º de la cola · ${state?.court && waitingAt < 2 ? "entras en la próxima pareja" : `${waitingAt} por delante`}`
+                    : "Toca Fitxo para entrar en la cola"}
+              </span>
+            </div>
+          )}
 
           <div className="live-session-tools">
             <span>
@@ -349,6 +343,66 @@ export function LiveMatch({
 
           {state!.court ? (
             <>
+              <div className="live-teams">
+                {shown.map((team) => (
+                  <article key={team} className={`live-team ${team}`}>
+                    <h2>{teamNames[team]}</h2>
+                    <strong
+                      className="live-score"
+                      aria-label={`Goles ${teamNames[team]}`}
+                    >
+                      {state!.goals[team]}
+                    </strong>
+                    <LiveMmrBadge preview={mmrAtStake?.[team]} />
+                    {posts.map((post) => (
+                      <PlayerChip
+                        key={post}
+                        player={named(state!.court![team][post].id)}
+                        caption={postNames[post]}
+                      />
+                    ))}
+                    <div className="live-goal-row">
+                      <button
+                        className={`live-goal ${team}`}
+                        disabled={!online || busy || !canRun}
+                        onClick={() => void run("goal", { team, delta: 1 })}
+                      >
+                        <Plus size={17} /> Gol
+                      </button>
+                      <button
+                        className="live-goal-undo"
+                        aria-label={`Anular gol de ${teamNames[team]}`}
+                        disabled={
+                          !online || busy || !canRun || !state!.goals[team]
+                        }
+                        onClick={() => void run("goal", { team, delta: -1 })}
+                      >
+                        <Minus size={17} />
+                      </button>
+                    </div>
+                    <button
+                      className={`live-win ${team} ${state!.goals[team] >= (state!.target ?? activeSeason?.target ?? 3) ? "ready" : ""}`}
+                      disabled={!online || busy || !canRun || !!invalid}
+                      onClick={() => void run("result", { winner: team })}
+                    >
+                      <CheckCircle2 size={21} />{" "}
+                      {busy ? "Guardando…" : `Gana ${teamNames[team]}`}
+                    </button>
+                  </article>
+                ))}
+              </div>
+
+              {canRun && session.last_match && (
+                <div className="live-controls">
+                  <button
+                    className="secondary"
+                    disabled={busy || !online}
+                    onClick={() => void run("undo", {})}
+                  >
+                    <Undo2 size={17} /> Deshacer último resultado
+                  </button>
+                </div>
+              )}
               {odds && (
                 <div className="live-bet">
                   <div className="live-bet-head">
@@ -381,66 +435,6 @@ export function LiveMatch({
               )}
 
               {betting}
-              <div className="live-teams">
-                {shown.map((team) => (
-                  <article key={team} className={`live-team ${team}`}>
-                    <h2>{teamNames[team]}</h2>
-                    <strong
-                      className="live-score"
-                      aria-label={`Goles ${teamNames[team]}`}
-                    >
-                      {state!.goals[team]}
-                    </strong>
-                    <LiveMmrBadge preview={mmrAtStake?.[team]} />
-                    {posts.map((post) => (
-                      <PlayerChip
-                        key={post}
-                        player={named(state!.court![team][post].id)}
-                        caption={postNames[post]}
-                      />
-                    ))}
-                    <button
-                      className={`live-win ${team}`}
-                      disabled={!online || busy || !canRun || !!invalid}
-                      onClick={() => void run("result", { winner: team })}
-                    >
-                      <CheckCircle2 size={21} />{" "}
-                      {busy ? "Guardando…" : `Gana ${teamNames[team]}`}
-                    </button>
-                    <div className="live-goal-row">
-                      <button
-                        className={`live-goal ${team}`}
-                        disabled={!online || busy || !canRun}
-                        onClick={() => void run("goal", { team, delta: 1 })}
-                      >
-                        <Plus size={17} /> Gol
-                      </button>
-                      <button
-                        className="live-goal-undo"
-                        aria-label={`Anular gol de ${teamNames[team]}`}
-                        disabled={
-                          !online || busy || !canRun || !state!.goals[team]
-                        }
-                        onClick={() => void run("goal", { team, delta: -1 })}
-                      >
-                        <Minus size={17} />
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-
-              {canRun && session.last_match && (
-                <div className="live-controls">
-                  <button
-                    className="secondary"
-                    disabled={busy || !online}
-                    onClick={() => void run("undo", {})}
-                  >
-                    <Undo2 size={17} /> Deshacer último resultado
-                  </button>
-                </div>
-              )}
             </>
           ) : activeSeason?.cup_result ? (
             <CupChampions season={activeSeason} data={data} />
@@ -534,17 +528,31 @@ export function LiveMatch({
               empate.
             </p>
           </section>
-
-          {canClose && (
-            <button
-              className="text-button live-close"
-              disabled={busy || !online}
-              onClick={() => setClosing(true)}
-            >
-              Cerrar sesión del día
-            </button>
-          )}
         </>
+      )}
+      <div className="live-extras">
+        {session && (
+          <button
+            className="secondary session-trigger"
+            onClick={() => setShowStats(true)}
+          >
+            <BarChart3 size={17} /> Mi sesión actual
+          </button>
+        )}
+        {onTablet && (
+          <button className="secondary live-tablet-link" onClick={onTablet}>
+            <Tablet size={17} /> Modo tablet de pared
+          </button>
+        )}
+      </div>
+      {canClose && (
+        <button
+          className="text-button live-close"
+          disabled={busy || !online}
+          onClick={() => setClosing(true)}
+        >
+          Cerrar sesión del día
+        </button>
       )}
 
       {adding && (

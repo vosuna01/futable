@@ -45,8 +45,9 @@
   flex-shrink: 0;
   margin-right: 12px;
 }
-/* The accent full stop hangs off the title, so it takes no flex gap. */
-.live-heading h1 > span {
+/* El punto va dentro del texto para que no se quede suelto al partir línea. */
+.live-heading h1 > span > i {
+  font-style: normal;
   color: #5b47a8;
 }
 .live-heading p {
@@ -98,29 +99,47 @@
   border: 1px solid var(--line);
   background: var(--panel);
 }
+/* Misma tarjeta para los dos equipos: fondo claro y franja con la equipación
+   arriba. Así el marcador y los botones se leen igual en ambos lados. */
+.live-team {
+  position: relative;
+  overflow: hidden;
+  padding-top: 26px;
+}
+.live-team::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 8px;
+}
 .live-team.blue {
-  border: 2px solid #00376d;
-  background: linear-gradient(150deg, #004d98 0 52%, #a50044 52% 100%);
+  border: 1.5px solid #b9c8e6;
+  background: linear-gradient(180deg, #eef3fb, #fff 45%);
+}
+.live-team.blue::before {
+  background: linear-gradient(90deg, #004d98 0 50%, #a50044 50% 100%);
 }
 .live-team.blue h2 {
-  color: #ffd84d;
-}
-.live-team.blue .live-chip,
-.live-team.blue .live-goal,
-.live-team.blue .live-goal-undo {
-  background: #fff;
-  border-color: transparent;
+  color: #004d98;
 }
 .live-team.red {
-  border: 2px solid #e6c766;
-  background: #fffdf4;
+  border: 1.5px solid #ecd9a4;
+  background: linear-gradient(180deg, #fff9e8, #fff 45%);
 }
-.live-team.red .live-chip {
-  background: #fff;
-  border-color: #ecd9a4;
+.live-team.red::before {
+  background: linear-gradient(90deg, #e3b93f, #f6e3a6);
 }
 .live-team.red h2 {
-  color: #000;
+  color: #21193c;
+}
+.live-team .live-chip {
+  background: #fff;
+}
+.live-team.blue .live-chip {
+  border-color: #d3ddf0;
+}
+.live-team.red .live-chip {
+  border-color: #ecd9a4;
 }
 .live-team h2 {
   font-size: 19px;
@@ -139,10 +158,10 @@
   margin-bottom: 2px;
 }
 .live-team.red .live-score {
-  color: #000;
+  color: #21193c;
 }
 .live-team.blue .live-score {
-  color: #ffd84d;
+  color: #004d98;
 }
 .live-chip {
   display: flex;
@@ -184,12 +203,32 @@
   color: #fff;
   cursor: pointer;
 }
+/* «Gana» queda en segundo plano hasta que el equipo llega al objetivo: así no
+   se pulsa sin querer al ir a marcar un gol. */
+.live-win {
+  min-height: 44px;
+  margin-top: 2px;
+  background: transparent;
+  border: 1.5px dashed currentColor;
+}
 .live-win.blue {
-  background: #fff;
-  color: #a50044;
+  color: #004d98;
 }
 .live-win.red {
+  color: #8c6a20;
+}
+.live-win.ready {
+  border-style: solid;
+  box-shadow: 0 6px 18px #21193c26;
+}
+.live-win.blue.ready {
+  background: #004d98;
+  border-color: #004d98;
+  color: #fff;
+}
+.live-win.red.ready {
   background: #e3b93f;
+  border-color: #e3b93f;
   color: #2b2108;
 }
 .live-win:disabled {
@@ -420,12 +459,19 @@
   border: 1px solid var(--line);
   background: var(--panel);
 }
+.live-goal {
+  min-height: 52px;
+  font-size: 15px;
+}
 .live-goal.blue {
-  color: #a50044;
+  background: #004d98;
+  border-color: #004d98;
+  color: #fff;
 }
 .live-goal.red {
-  border-color: #e4cf9a;
-  color: #8c6a20;
+  background: #21193c;
+  border-color: #21193c;
+  color: #f6e3a6;
 }
 .live-goal-undo {
   color: var(--muted);
@@ -613,4 +659,79 @@ div.live-slot {
   border-color: var(--brand-primary, #1da099);
   background: var(--brand-primary, #1da099);
   color: #fff;
+}
+
+/* ---- Cabecera y extras del directo ---- */
+.live-heading {
+  flex-wrap: wrap;
+}
+.live-heading h1 > span {
+  min-width: 0;
+}
+.live-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.live-extras:empty {
+  display: none;
+}
+.live-extras > button {
+  flex: 1 1 200px;
+  display: inline-flex;
+  justify-content: center;
+  width: auto;
+  margin: 0;
+}
+/* El pronóstico es contexto, no la acción: va debajo del marcador y compacto. */
+.live-match .live-bet {
+  margin: 16px 0 12px;
+  padding: 12px 14px;
+}
+.live-match .live-bet-head {
+  margin-bottom: 8px;
+}
+.live-match .live-bet-row {
+  grid-auto-flow: column;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 8px 12px;
+}
+.live-match .live-bet-row b {
+  font-size: 20px;
+}
+.live-match .live-bet .rule-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: #cdeee1;
+}
+@media (max-width: 560px) {
+  .live-heading {
+    margin-bottom: 16px;
+    gap: 10px;
+  }
+  .live-heading > div {
+    min-width: 0;
+  }
+  .live-heading h1 {
+    font-size: 28px;
+  }
+  .live-heading .live-join {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .live-team {
+    padding-top: 20px;
+  }
+  .live-goal {
+    min-height: 48px;
+    font-size: 13px;
+  }
+  .live-match .live-bet-row {
+    grid-auto-flow: row;
+    justify-content: center;
+    justify-items: center;
+    padding: 7px 6px;
+  }
 }

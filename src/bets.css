@@ -550,35 +550,6 @@
     box-shadow: 0 0 0 8px #b0ca6200;
   }
 }
-.bets-lineups {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.bets-lineup {
-  display: grid;
-  gap: 6px;
-  padding: 10px;
-  border-radius: 12px;
-  background: #ffffff10;
-  border-top: 3px solid #9fc2ea;
-  min-width: 0;
-}
-.bets-lineup.red {
-  border-top-color: #e6c766;
-}
-.bets-lineup strong {
-  font-size: 14px;
-}
-.bets-lineup span {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .bets-option.picked {
   background: #f3f0fc;
 }
@@ -648,12 +619,187 @@
     animation: none;
   }
 }
-/* Iniciales legibles sobre el fondo oscuro de la partida. */
-.bets-lineup .avatar {
-  background: #ffffff;
+.bets .rule-note {
+  text-align: left;
+}
+
+/* --- Paso 1: el ganador se elige tocando la pareja --------------------- */
+.bets-match h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+}
+.bets-step {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #1da099;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.bets-options.bets-winners {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bets-winner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "team odds"
+    "players players";
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #ffffff12;
+  border: 1.5px solid #ffffff26;
+  border-top: 4px solid #9fc2ea;
+  color: #fff;
+  text-align: left;
+}
+.bets-winner.red {
+  border-top-color: #e6c766;
+}
+.bets-winner.blue {
+  border-top-color: #4f8fd6;
+}
+.bets-winner .bets-winner-team {
+  grid-area: team;
+  font-size: 15px;
+  font-weight: 800;
+}
+.bets-winner b {
+  grid-area: odds;
+  font-size: 20px;
+  color: #b0ca62;
+}
+.bets-winner .bets-winner-players {
+  grid-area: players;
+  display: grid;
+  gap: 6px;
+  white-space: normal;
+}
+.bets-winner-players > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12px;
+  color: #e6e2f5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bets-winner .avatar {
+  background: #fff;
   color: #21193c;
   border-color: #ffffff40;
 }
-.bets .rule-note {
+.bets-option.bets-winner.picked {
+  background: #1da09933;
+  border-color: #1da099;
+  border-top-color: #1da099;
+  box-shadow: 0 0 0 3px #1da09955;
+}
+
+/* --- Goleadores: plegados hasta que se piden --------------------------- */
+.bets-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--brand-dark);
   text-align: left;
+  cursor: pointer;
+}
+.bets-toggle > span:nth-child(2) {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+}
+.bets-toggle strong {
+  font-size: 16px;
+}
+.bets-toggle small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.bets-toggle svg {
+  transition: transform 0.2s;
+}
+.bets-toggle[aria-expanded="true"] {
+  margin-bottom: 10px;
+}
+.bets-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* --- Ruleta: aviso en el bolsillo -------------------------------------- */
+.bets-spin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #b0ca62;
+  background: #f3f8e4;
+  color: #4d6118;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* --- Barra del boleto: importe y botón juntos -------------------------- */
+.bets-bar {
+  flex-wrap: wrap;
+}
+.bets-bar-stake {
+  display: flex;
+  gap: 6px;
+}
+.bets-bar-stake .bets-chip {
+  min-width: 40px;
+  padding: 8px 9px;
+}
+@media (max-width: 560px) {
+  .bets-bar-summary {
+    flex-basis: 100%;
+  }
+  .bets-bar .primary {
+    flex: 1;
+  }
+}
+
+/* --- Ayuda y autoveto -------------------------------------------------- */
+.bets-help {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 13px;
+}
+.bets-help summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--brand-dark);
+}
+.bets-help ul {
+  margin: 10px 0;
+  padding-left: 18px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.bets-help .bets-ban {
+  padding-left: 0;
 }

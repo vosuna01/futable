@@ -53,6 +53,7 @@ test("apuesta combinada desde la barra del boleto", async ({ page }) => {
     page.getByRole("heading", { name: "Afina el marcador" }),
   ).toBeVisible();
   await page.locator(".bets-option").filter({ hasText: "3-1" }).click();
+  await page.getByRole("button", { name: /¿Quién marcará\?/ }).click();
   await page
     .getByRole("button", { name: /^Dani Romero marca 2\+ goles/ })
     .click();
