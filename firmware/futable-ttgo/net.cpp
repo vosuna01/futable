@@ -25,6 +25,14 @@
 #include <time.h>
 #include <atomic>
 
+#if !TLS_INSECURE
+// Paquete de certificados raíz de Mozilla que el core ESP32 (3.x) ya lleva
+// compilado dentro de mbedTLS. Así se verifica supabase.co sin fijar un
+// certificado concreto que caduque o cambie de CA.
+extern const uint8_t rootCaBundleStart[] asm("_binary_x509_crt_bundle_start");
+extern const uint8_t rootCaBundleEnd[] asm("_binary_x509_crt_bundle_end");
+#endif
+
 #if __has_include("secrets.h")
   #include "secrets.h"
 #else
@@ -84,7 +92,10 @@ struct Conn {
 #if TLS_INSECURE
     tls.setInsecure();
 #else
-    tls.useBuiltinCACertBundle();
+    // setCACertBundle carga el paquete en una variable global de mbedTLS (libera
+    // la anterior): se llama desde begin(), antes de arrancar las tareas, para
+    // que nunca coincida con un handshake en curso.
+    tls.setCACertBundle(rootCaBundleStart, rootCaBundleEnd - rootCaBundleStart);
 #endif
     // Conexión viva: TCP keepalive para que los routers no la corten en silencio.
     http.setReuse(true);
@@ -498,7 +509,6 @@ void heartbeat() {
 }
 
 void cmdTask(void*) {
-  cmdConn.setup();
   uint32_t lastBeat = 0;
   for (;;) {
     Cmd c;
@@ -613,7 +623,6 @@ bool timeFromHttps() {
 }
 
 void pollTask(void*) {
-  pollConn.setup();
   uint32_t wifiSince = 0, lostSince = millis(), dataAt = 0, lastPoll = 0;
   bool scanned = false, ntpLogged = false, netChecked = false;
   for (;;) {
@@ -710,6 +719,8 @@ void Net::begin() {
   WiFi.setTxPower(WIFI_POWER_19_5dBm); // máxima potencia: la placa vive junto a la mesa
   configTzTime(TZ_INFO, NTP_SERVER);
 
+  pollConn.setup();
+  cmdConn.setup();
   // Ambas en el core 0 (el loop de botones y pantalla va en el 1). Los goles
   // tienen más prioridad: si coinciden, se envían antes que la lectura.
   xTaskCreatePinnedToCore(pollTask, "poll", 16384, nullptr, 1, nullptr, 0);

@@ -21,7 +21,7 @@ Un pulsador por jugador, al lado de su sitio en la mesa. Cada botón tiene **dos
 
 ## 2. Instalar y compilar
 
-1. Arduino IDE → Placa: **TTGO LoRa32-OLED** (core ESP32 de Espressif).
+1. Arduino IDE → Placa: **TTGO LoRa32-OLED** (core ESP32 de Espressif **3.x**; probado con 3.3.9). La verificación HTTPS usa el paquete de certificados raíz que trae el core.
 2. Gestor de librerías → instala **U8g2** (olikraus) y **ArduinoJson** (Benoit Blanchon, v7).
 3. Rellena `secrets.h` (copia de `secrets.example.h`): WiFi, URL y clave pública de Supabase (en `src/data/backend-settings.json` del repo de la web) y email/contraseña de la cuenta de la placa.
 4. Revisa `BOARD_VARIANT` y `BUTTON_PINS` en `config.h` y sube.
