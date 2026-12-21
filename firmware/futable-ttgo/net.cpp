@@ -97,6 +97,10 @@ struct Conn {
     // que nunca coincida con un handshake en curso.
     tls.setCACertBundle(rootCaBundleStart, rootCaBundleEnd - rootCaBundleStart);
 #endif
+    // Por defecto el handshake TLS espera hasta 120 s: un microcorte de WiFi a
+    // mitad lo dejaba colgado ~2 min (visto en producción el 21/12). Con 5 s se
+    // corta y se reintenta en el siguiente ciclo.
+    tls.setHandshakeTimeout(5);
     // Conexión viva: TCP keepalive para que los routers no la corten en silencio.
     http.setReuse(true);
   }

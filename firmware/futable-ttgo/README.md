@@ -68,6 +68,7 @@ Dos tareas en segundo plano (core 0), cada una con **su propia conexión HTTPS p
 
 Hasta la versión `2026-12-10` todo iba en una sola tarea en serie: una lectura atascada (8 s de timeout y reintentos) retrasaba los goles pulsados y se comía los latidos, y la tablet daba la placa por perdida aunque siguiera viva. Medido en producción el 17/12: la web contesta los goles en 0,26 s de media (p95 0,5 s); los retrasos estaban en la placa.
 
+- El handshake TLS tiene un plazo de 5 s (desde `2026-12-21`; antes, los 120 s por defecto del core). El 21/12 en producción la placa antigua se quedó muda ~133 s tres veces y soltó luego varios goles de golpe: un microcorte de WiFi a mitad de handshake la dejaba colgada.
 - Si se pierde la respuesta de un gol, se reintenta (hasta 4 veces, 4 s cada una) con el mismo `operation_id` y la web no lo duplica.
 - Si otro dispositivo ha cambiado la sesión entre medias, la placa relee (por la conexión de goles, sin esperar a la otra tarea) y reintenta; si mientras tanto se guardó la partida, la pulsación se descarta para no sumarla a la siguiente.
 - Las lecturas que llegan fuera de orden (una revisión más antigua que la ya mostrada) se descartan.
