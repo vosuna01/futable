@@ -4,33 +4,28 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-18-app-renovada",
+  id: "2026-12-21-ruleta-pantalla-completa",
   title: "Novedades de FutABLE",
   items: [
     {
+      icon: "🎡",
+      title: "Ruleta a pantalla completa",
+      text: "Al girar, la ruleta ocupa toda la pantalla y frena justo en la casilla del premio que te ha tocado. Después te enseña tus coins nuevos.",
+    },
+    {
+      icon: "📱",
+      title: "Adiós al aviso rojo en iPhone",
+      text: "En iPhone, girar la ruleta, apostar o comprar en la tienda enseñaba un error aunque se guardaba bien. Ya no pasa.",
+    },
+    {
       icon: "⚽",
       title: "El marcador, lo primero",
-      text: "En Partida en directo el marcador y los botones de gol están arriba. «Gana» se ilumina cuando un equipo llega al objetivo, para no pulsarlo sin querer.",
+      text: "En Partida en directo el marcador y los botones de gol están arriba. «Gana» se ilumina cuando un equipo llega al objetivo.",
     },
     {
       icon: "🎟️",
       title: "Apuestas en tres pasos",
-      text: "Toca la pareja que crees que gana, afina el marcador y, si quieres, despliega los goleadores. El importe y el botón de apostar van juntos en la barra del boleto.",
-    },
-    {
-      icon: "🎡",
-      title: "Giro gratis a la vista",
-      text: "Si aún no has girado la ruleta hoy, te avisamos junto a tu saldo. La ayuda y el autoveto están en «Cómo funcionan las apuestas».",
-    },
-    {
-      icon: "📱",
-      title: "Barra inferior más limpia",
-      text: "Cinco botones: Inicio, Rankings, Jugar, Apuestas y Club. El Historial está dentro de Rankings y la Tienda dentro de Club, con un selector arriba.",
-    },
-    {
-      icon: "🏠",
-      title: "Inicio al grano",
-      text: "La clasificación y la última partida aparecen justo después de tu temporada. Textos pequeños más legibles y pestañas en una sola línea.",
+      text: "Toca la pareja que crees que gana, afina el marcador y, si quieres, despliega los goleadores.",
     },
   ],
 } as const;

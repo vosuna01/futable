@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Ban,
   ChevronDown,
@@ -20,6 +20,7 @@ import type { CoinMarket, CoinTicket } from "../domain/coins";
 import { teamNames } from "../domain/teams";
 import type { Player, Snapshot, Team } from "../domain/types";
 import { Avatar, Modal } from "./ui";
+import { SpinOverlay } from "./SpinOverlay";
 import "../bets.css";
 
 const sides = ["red", "blue"] as const;
@@ -70,6 +71,8 @@ export function BetsWindow({
     excluded: boolean;
     /** La ruleta solo abre de lunes a viernes. */
     spinOpen: boolean;
+    /** Último giro del historial: su id cambia cuando el servidor lo apunta. */
+    lastSpin?: { id: string; amount: number } | null;
   };
   maxStake: number;
   busy: boolean;
@@ -96,27 +99,50 @@ export function BetsWindow({
   const [confirmBan, setConfirmBan] = useState(false);
   const [showScorers, setShowScorers] = useState(false);
   const rouletteRef = useRef<HTMLElement>(null);
-  // Giro en curso: se guarda el saldo previo para saber cuánto ha tocado.
-  const [spin, setSpin] = useState<{ before: number } | null>(null);
+  // Giro en curso: se recuerda el último giro apuntado para reconocer el nuevo.
+  // El premio sale del historial, no de la diferencia de saldo, que puede
+  // mezclarse con un premio por victoria que llegue a la vez.
+  const [spin, setSpin] = useState<{
+    before: string | null;
+    prize: number | null;
+    error: string;
+  } | null>(null);
   const [won, setWon] = useState<number | null>(null);
   const slipRef = useRef<HTMLElement>(null);
   const named = (id: string) => data.players.find((p) => p.id === id);
 
-  // El premio se canta cuando la rueda para, no cuando llega el saldo nuevo.
+  const lastSpin = snapshot.lastSpin ?? null;
   useEffect(() => {
-    if (!spin) return;
-    if (error) {
-      setSpin(null);
-      return;
-    }
-    if (snapshot.balance <= spin.before) return;
-    const prize = snapshot.balance - spin.before;
-    const stop = setTimeout(() => {
-      setWon(prize);
-      setSpin(null);
-    }, 1600);
-    return () => clearTimeout(stop);
-  }, [snapshot.balance, spin, error]);
+    if (!spin || spin.prize != null || spin.error) return;
+    if (error && !busy) setSpin({ ...spin, error });
+    else if (lastSpin && lastSpin.id !== spin.before)
+      setSpin({ ...spin, prize: lastSpin.amount });
+  }, [lastSpin, spin, error, busy]);
+  // Si la petición ni siquiera sale (otra operación en marcha), no se gira
+  // para siempre: se avisa y se puede cerrar.
+  const waiting = !!spin && spin.prize == null && !spin.error;
+  useEffect(() => {
+    if (!waiting) return;
+    const late = setTimeout(
+      () =>
+        setSpin((current) =>
+          current && current.prize == null && !current.error
+            ? {
+                ...current,
+                error:
+                  "No ha llegado la respuesta. Revisa tu saldo en un momento",
+              }
+            : current,
+        ),
+      20000,
+    );
+    return () => clearTimeout(late);
+  }, [waiting]);
+  const prizeWon = spin?.prize ?? null;
+  const closeSpin = useCallback(() => {
+    if (prizeWon != null) setWon(prizeWon);
+    setSpin(null);
+  }, [prizeWon]);
 
   const open = !!market && market.status === "open";
   const target = market?.signature.target ?? 3;
@@ -195,7 +221,7 @@ export function BetsWindow({
       aria-label="Ruleta del día"
       ref={rouletteRef}
     >
-      <div className={`bets-wheel ${spin ? "turning" : ""}`}>
+      <div className="bets-wheel">
         <div className="bets-wheel-face" aria-hidden="true">
           {PRIZES.map((n, i) => (
             <span key={n} style={{ transform: `rotate(${i * 60 + 30}deg)` }}>
@@ -231,7 +257,7 @@ export function BetsWindow({
           }
           onClick={() => {
             setWon(null);
-            setSpin({ before: snapshot.balance });
+            setSpin({ before: lastSpin?.id ?? null, prize: null, error: "" });
             onSpin();
           }}
         >
@@ -245,8 +271,17 @@ export function BetsWindow({
         </button>
         {won !== null && (
           <p className="bets-prize" role="status">
-            +{won} coins
+            Hoy te ha tocado +{won} coins
           </p>
+        )}
+        {spin && (
+          <SpinOverlay
+            prizes={PRIZES}
+            prize={spin.prize}
+            error={spin.error}
+            balance={snapshot.balance}
+            onClose={closeSpin}
+          />
         )}
       </div>
     </section>

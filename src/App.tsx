@@ -788,6 +788,9 @@ export default function App() {
                 excluded: Boolean(coins.snapshot?.excluded),
                 // Mientras no llegue el resumen, manda el reloj de Madrid.
                 spinOpen: coins.snapshot?.spin_open ?? spinsOpen(),
+                lastSpin:
+                  coins.snapshot?.ledger?.find((l) => l.reason === "spin") ??
+                  null,
               }}
               onSpin={() => void coins.command("spin", {})}
               onExclude={() => void coins.command("exclude", {})}

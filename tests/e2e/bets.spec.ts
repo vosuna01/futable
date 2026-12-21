@@ -78,3 +78,42 @@ test("apuesta combinada desde la barra del boleto", async ({ page }) => {
   );
   expect(overflow).toBe(false);
 });
+
+test("la ruleta se abre a pantalla completa y frena en el premio que toca", async ({
+  page,
+}) => {
+  // Un lunes: la ruleta solo gira entre semana.
+  await page.clock.setFixedTime(new Date("2026-12-21T12:00:00+01:00"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Explorar demostración" }).click();
+  await page
+    .getByRole("button", { name: "Apuestas", exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  const before = Number(await page.locator(".bets-wallet strong").innerText());
+  await page.getByRole("button", { name: "Girar la ruleta" }).click();
+  const wheel = page.getByRole("dialog", { name: "Ruleta del día" });
+  await expect(wheel).toBeVisible();
+  const done = wheel.getByRole("button", { name: "¡Genial!" });
+  await expect(done).toBeVisible({ timeout: 8000 });
+  const prize = Number(
+    (await wheel.locator(".spin-prize").innerText()).match(/\d+/)![0],
+  );
+  // La flecha (arriba) señala el centro de la casilla del premio.
+  const style = await wheel.locator(".bets-wheel-face").getAttribute("style");
+  const angle = Number(style!.match(/rotate\(([-\d.]+)deg\)/)![1]);
+  const slot = [1, 2, 3, 5, 10, 25].indexOf(prize);
+  const off = (((angle + (slot + 0.5) * 60) % 360) + 360) % 360;
+  expect(Math.min(off, 360 - off)).toBeLessThan(0.01);
+  await expect(wheel).toContainText(`Ahora tienes ${before + prize} coins`);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await done.click();
+  await expect(wheel).toHaveCount(0);
+  await expect(
+    page.getByText(`Hoy te ha tocado +${prize} coins`),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Ya giraste hoy" }),
+  ).toBeDisabled();
+});
