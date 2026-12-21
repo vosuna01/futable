@@ -4,38 +4,33 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-21-novedades-sin-cierre",
+  id: "2026-12-21-ruleta-apuestas-conexiones",
   title: "Novedades de FutABLE",
   items: [
     {
-      icon: "🆚",
-      title: "Siguiente partida, presentada",
-      text: "Al guardar un resultado, también con los botones de la mesa, la tablet presenta a las dos parejas con sus muñecos.",
+      icon: "🎡",
+      title: "Ruleta a pantalla completa",
+      text: "Al girar ocupa toda la pantalla y frena justo en el premio que te toca.",
     },
     {
-      icon: "✨",
-      title: "Tu 2026 en FutABLE",
-      text: "Desde el 23 de diciembre, en Inicio: partidas, pareja ideal, némesis, rachas y zapateros. Y para compartir.",
-    },
-    {
-      icon: "👥",
-      title: "Apunta a varios de golpe",
-      text: "En la tablet, marca a todos los que van a jugar y apúntalos con un solo botón.",
-    },
-    {
-      icon: "📺",
-      title: "Tablet más clara",
-      text: "Los avisos de espera ya se leen, la cola se ve entera y al acabar sale quién entra después. «Gana» queda en segundo plano hasta el primer gol.",
+      icon: "🎟️",
+      title: "Apuestas en tres pasos",
+      text: "Toca la pareja que crees que gana, afina el marcador y, si quieres, añade goleadores.",
     },
     {
       icon: "📱",
-      title: "Como una app de verdad",
-      text: "En el móvil la pantalla ya no se amplía al pellizcar ni con doble toque.",
+      title: "Adiós al error falso en iPhone",
+      text: "Girar, apostar o comprar ya no enseña un aviso rojo cuando sí se guardaba.",
+    },
+    {
+      icon: "⚽",
+      title: "Botones de la mesa más fiables",
+      text: "Si se corta la wifi, el marcador se recupera en segundos en vez de quedarse colgado.",
     },
     {
       icon: "🔔",
       title: "Avisos que no engañan",
-      text: "Estas novedades ya no se cierran solas, y «Hay una nueva versión disponible» solo sale cuando de verdad la hay.",
+      text: "Estas novedades ya no se cierran solas y «Nueva versión» solo sale cuando la hay.",
     },
   ],
 } as const;
