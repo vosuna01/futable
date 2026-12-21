@@ -472,4 +472,14 @@ test("la sala de espera se lee, se apunta a varios de una vez y el final dice qu
   await expect(final).toContainText(
     `Siguiente: entran ${names[4]} y un perdedor.`,
   );
+  // Al confirmar, la siguiente partida se presenta sola unos segundos.
+  await final.getByRole("button", { name: "Confirmar" }).click();
+  const intro = page.getByRole("dialog", { name: "Siguiente partida" });
+  await expect(intro).toBeVisible();
+  await expect(intro).toContainText("Siguen");
+  await expect(intro).toContainText("Entran");
+  await expect(intro.locator(".next-names")).toContainText(
+    names[4].split(" ")[0],
+  );
+  await expect(intro).toBeHidden({ timeout: 8000 });
 });

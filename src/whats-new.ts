@@ -4,18 +4,23 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-21-resumen-del-ano",
+  id: "2026-12-21-siguiente-partida",
   title: "Novedades de FutABLE",
   items: [
     {
+      icon: "🆚",
+      title: "Siguiente partida, presentada",
+      text: "Al guardar un resultado, también con los botones de la mesa, la tablet presenta a las dos parejas con sus muñecos.",
+    },
+    {
       icon: "✨",
       title: "Tu 2026 en FutABLE",
-      text: "Desde el 23 de diciembre, una tarjeta en Inicio abre tu resumen del año: partidas, pareja ideal, némesis, rachas y zapateros. Al final puedes compartirlo.",
+      text: "Desde el 23 de diciembre, en Inicio: partidas, pareja ideal, némesis, rachas y zapateros. Y para compartir.",
     },
     {
       icon: "👥",
       title: "Apunta a varios de golpe",
-      text: "En la tablet de pared, marca a todos los que vayan a jugar y apúntalos con un solo botón, en el orden en que los tocas.",
+      text: "En la tablet, marca a todos los que van a jugar y apúntalos con un solo botón.",
     },
     {
       icon: "📺",

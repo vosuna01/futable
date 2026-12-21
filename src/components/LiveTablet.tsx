@@ -42,6 +42,7 @@ import { teamNames } from "../domain/teams";
 import { Avatar, Modal } from "./ui";
 import { StartEditor } from "./LiveMatch";
 import { PlayerPicker } from "./PlayerPicker";
+import { NextMatchIntro } from "./NextMatchIntro";
 import { LiveMmrBadge, useLiveMmr } from "./LiveMmr";
 
 import { ratingMatches } from "../domain/competitions";
@@ -188,6 +189,53 @@ export function LiveTablet({
         !!state && state.goals[finished === "red" ? "blue" : "red"] === 0,
       );
   }, [matchKey, finished]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // «Siguiente partida»: cada resultado guardado (tablet o botones de la mesa)
+  // sube la ronda con la mesa ocupada; se presenta a las parejas unos segundos.
+  const [intro, setIntro] = useState<{
+    key: number;
+    court: NonNullable<LiveState["court"]>;
+    stayed: Team | null;
+  } | null>(null);
+  const lastRound = useRef<{
+    session: string;
+    round: number;
+    court: LiveState["court"];
+  } | null>(null);
+  useEffect(() => {
+    const before = lastRound.current;
+    lastRound.current =
+      session && state
+        ? { session: session.id, round: state.round, court: state.court }
+        : null;
+    if (
+      !before ||
+      !session ||
+      !state?.court ||
+      !before.court ||
+      before.session !== session.id ||
+      state.round <= before.round
+    )
+      return;
+    const same = (t: Team) =>
+      before.court![t].defender.id === state.court![t].defender.id &&
+      before.court![t].forward.id === state.court![t].forward.id;
+    const stayed: Team | null =
+      same("red") && same("blue")
+        ? null
+        : same("red")
+          ? "red"
+          : same("blue")
+            ? "blue"
+            : null;
+    setIntro({ key: state.round, court: state.court, stayed });
+    // castKey: al empezar no sube la ronda, pero hay que recordar la mesa.
+  }, [session?.id, state?.round, castKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!intro) return;
+    const timer = setTimeout(() => setIntro(null), NEXT_MATCH_MS);
+    return () => clearTimeout(timer);
+  }, [intro]);
 
   // Sound: browsers only allow it after a tap, so the first touch unlocks it.
   const [sound, setSound] = useState(soundEnabled);
@@ -828,6 +876,24 @@ export function LiveTablet({
           </form>
         </Modal>
       )}
+      {intro && state?.court && !finished && (
+        <NextMatchIntro
+          key={intro.key}
+          court={intro.court}
+          stayed={intro.stayed}
+          series={
+            state.series
+              ? {
+                  game: state.series.wins.red + state.series.wins.blue + 1,
+                  bestOf: state.series.best_of,
+                }
+              : null
+          }
+          named={named}
+          loadouts={data.loadouts}
+          onDone={() => setIntro(null)}
+        />
+      )}
       {cheer && !finished && state?.court && (
         <GoalCelebration
           key={cheer.key}
@@ -1046,6 +1112,9 @@ export function LiveTablet({
     </div>
   );
 }
+
+/** Lo que dura la presentación de la siguiente partida. */
+const NEXT_MATCH_MS = 4500;
 
 const taunts = [
   "A la cola, campeones 🪑",
