@@ -28,6 +28,10 @@ input,
 select {
   font: inherit;
 }
+/* Sin pellizco ni doble toque para ampliar: solo desplazar (ver no-zoom.ts). */
+html {
+  touch-action: pan-x pan-y;
+}
 button,
 a,
 input,

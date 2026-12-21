@@ -818,3 +818,97 @@
   white-space: normal;
   box-shadow: 0 12px 30px #0006;
 }
+
+/* Revisión de usabilidad (21/12/2026). */
+/* Los títulos de la pantalla de espera heredaban el morado de marca y no se
+   leían sobre el fondo oscuro. */
+.tablet-empty h1 {
+  color: #f4f2fb;
+}
+/* Avisos arriba: abajo tapaban la cola. */
+.tablet-notice {
+  top: calc(var(--u) * 10);
+  bottom: auto;
+}
+/* Antes de empezar, la cola ocupa el centro y se ve entera, sin desplazar. */
+.tablet-queue.lobby {
+  flex-wrap: wrap;
+  align-items: center;
+  padding: calc(var(--u) * 2) calc(var(--u) * 2.4);
+}
+.tablet-queue.lobby .tablet-pairs {
+  order: 3;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.tablet-queue.lobby .tablet-queue-head h2 {
+  font-size: clamp(16px, calc(var(--u) * 3.2), 26px);
+}
+.tablet-queue.lobby .tablet-waiting {
+  font-size: clamp(15px, calc(var(--u) * 2.8), 22px);
+}
+.tablet-queue.lobby .tablet-queue-head .tablet-secondary {
+  margin-left: auto;
+}
+/* Sin goles todavía, «Gana …» pasa a segundo plano. */
+.tablet-win.idle {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px currentColor;
+  opacity: 0.55;
+}
+.tablet-win.red.idle {
+  color: #6b5a1f;
+}
+.tablet-win.blue.idle {
+  color: #fff;
+}
+/* «−» sin goles que quitar: apagado también sobre el fondo del Barça. */
+.tablet-team.blue .tablet-minus:disabled {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #fff;
+  opacity: 0.5;
+}
+/* Quién entra después de confirmar. */
+.tablet-final-next {
+  margin: 0;
+  font-size: clamp(14px, calc(var(--u) * 2.6), 20px);
+  font-weight: 700;
+  text-align: center;
+}
+/* Selección de varios jugadores a la vez. */
+.live-picker button.picked {
+  border-color: #1da099;
+  background: #e5f5f3;
+  outline: 2px solid #1da099;
+  outline-offset: -2px;
+}
+.picker-order {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border-radius: 999px;
+  background: #1da099;
+  color: #fff;
+  font-size: 14px;
+}
+.picker-confirm {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e3e0ec;
+  background: inherit;
+  font-size: 14px;
+}
+/* Con la línea de «Siguiente» la tarjeta sigue cabiendo a 800 px de alto. */
+.tablet-final-card {
+  gap: calc(var(--u) * 0.8);
+}

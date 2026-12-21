@@ -301,3 +301,19 @@ for (const winner of ["Barça", "Madrid"] as const) {
     },
   );
 }
+
+test("no se puede ampliar con los dedos, como en una app", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+    "content",
+    /maximum-scale=1, user-scalable=no/,
+  );
+  await expect(page.locator("html")).toHaveCSS("touch-action", "pan-x pan-y");
+  // Safari ignora el viewport: su gesto de pellizco se cancela.
+  const cancelled = await page.evaluate(() => {
+    const e = new Event("gesturestart", { cancelable: true });
+    document.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  expect(cancelled).toBe(true);
+});

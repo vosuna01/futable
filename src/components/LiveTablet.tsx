@@ -335,6 +335,21 @@ export function LiveTablet({
     );
   };
 
+  // Who plays next once this result is confirmed (not mid-series or after a
+  // cup final, where the same pairs stay or the day ends).
+  const nextUp =
+    !finished || !state?.court
+      ? ""
+      : state.series && !winsSeries(state, finished)
+        ? "Siguiente: la misma partida, sigue la serie."
+        : state.cup_final
+          ? ""
+          : pairs.length
+            ? `Siguiente: entran ${[pairs[0].defender, pairs[0].forward]
+                .map((w) => (w ? named(w.id)?.name || "?" : "un perdedor"))
+                .join(" y ")}.`
+            : "Siguiente: nadie espera, los perdedores vuelven a entrar.";
+
   return (
     <div className="tablet" aria-label="Marcador de pared">
       <header className="tablet-bar">
@@ -577,7 +592,7 @@ export function LiveTablet({
                     </button>
                   </div>
                   <button
-                    className={`tablet-win ${team} ${reached(team) ? "ready" : ""}`}
+                    className={`tablet-win ${team} ${reached(team) ? "ready" : ""} ${state.goals.red + state.goals.blue === 0 ? "idle" : ""}`}
                     disabled={off || !!invalid}
                     onClick={() => setConfirm(team)}
                   >
@@ -634,7 +649,10 @@ export function LiveTablet({
             </p>
           )}
 
-          <section className="tablet-queue" aria-label="Cola">
+          <section
+            className={`tablet-queue ${court ? "" : "lobby"}`}
+            aria-label="Cola"
+          >
             <div className="tablet-queue-head">
               <h2>Cola · {state.queue.length} esperando</h2>
               {session.last_match && canRun && (
@@ -886,6 +904,7 @@ export function LiveTablet({
               conceded={state.goals[finished]}
               seed={matchKey}
             />
+            {nextUp && <p className="tablet-final-next">{nextUp}</p>}
             <div className="tablet-final-actions">
               <button
                 className="tablet-final-back"
@@ -1011,12 +1030,14 @@ export function LiveTablet({
           <PlayerPicker
             players={eligible}
             disabled={busy || !online}
-            onPick={(id) => {
+            onPickMany={(ids) => {
               setAdding(false);
               void run(
                 "join",
-                { players: [id] },
-                `${named(id)?.name ?? "Jugador"} a la cola.`,
+                { players: ids },
+                ids.length === 1
+                  ? `${named(ids[0])?.name ?? "Jugador"} a la cola.`
+                  : `${ids.length} jugadores a la cola.`,
               );
             }}
           />

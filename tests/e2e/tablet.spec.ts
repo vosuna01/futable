@@ -38,11 +38,14 @@ async function openTablet(page: Page) {
   await page.goto("/?tablet");
   await page.getByRole("button", { name: "Explorar demostración" }).click();
   await expect(page.getByText("No hay partida en directo.")).toBeVisible();
-  for (const name of names) {
-    await page.getByRole("button", { name: "Apuntar", exact: true }).click();
+  await page.getByRole("button", { name: "Apuntar", exact: true }).click();
+  for (const name of names)
     await page.getByRole("dialog").getByRole("button", { name }).click();
-    await expect(page.getByRole("dialog")).not.toBeVisible();
-  }
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Apuntar a / })
+    .click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
 }
 
 test("sustituye jugadores, conserva al rival y vuelve a guardar resultados", async ({
@@ -422,4 +425,49 @@ test("juega una serie al mejor de 3 con los mismos cuatro y celebra al ganador",
   await expect(
     page.getByRole("button", { name: "Empezar partida" }),
   ).toBeEnabled();
+});
+
+test("la sala de espera se lee, se apunta a varios de una vez y el final dice quién entra", async ({
+  page,
+}) => {
+  await page.goto("/?tablet");
+  await page.getByRole("button", { name: "Explorar demostración" }).click();
+  // Los títulos de espera se ven sobre el fondo oscuro.
+  const title = page.getByRole("heading", { name: "No hay partida en directo." });
+  await expect(title).toHaveCSS("color", "rgb(244, 242, 251)");
+  await page.getByRole("button", { name: "Apuntar", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const confirm = dialog.getByRole("button", { name: /^Apuntar a / });
+  await expect(confirm).toBeDisabled();
+  for (const name of names)
+    await dialog.getByRole("button", { name }).click();
+  // Tocar otra vez desmarca; volver a tocar lo pone al final.
+  await dialog.getByRole("button", { name: names[4] }).click();
+  await expect(confirm).toHaveText("Apuntar a 4");
+  await dialog.getByRole("button", { name: names[4] }).click();
+  await expect(
+    dialog.getByRole("button", { name: names[4] }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await confirm.click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByText("5 jugadores a la cola.")).toBeVisible();
+  await expect(page.getByText("Ya sois cuatro.")).toHaveCSS(
+    "color",
+    "rgb(244, 242, 251)",
+  );
+  for (const name of names)
+    await expect(page.locator(".tablet-queue")).toContainText(name);
+  await page.getByRole("button", { name: "Empezar partida" }).click();
+  await dialog.getByRole("button", { name: "Empezar", exact: true }).click();
+  // Sin goles, «Gana …» queda en segundo plano.
+  const winRed = page.getByRole("button", { name: "Gana Madrid", exact: true });
+  await expect(winRed).toHaveClass(/idle/);
+  await page.getByLabel(`Gol de ${names[0]}`, { exact: true }).click();
+  await expect(winRed).not.toHaveClass(/idle/);
+  for (let i = 0; i < 2; i++)
+    await page.getByLabel(`Gol de ${names[0]}`, { exact: true }).click();
+  const final = page.getByRole("dialog", { name: "Fin de partida" });
+  await expect(final).toContainText(
+    `Siguiente: entran ${names[4]} y un perdedor.`,
+  );
 });

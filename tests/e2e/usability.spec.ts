@@ -202,15 +202,19 @@ test("al apostar al Barça el equipo resaltado coincide con el boleto", async ({
 }) => {
   await page.goto("/?tablet");
   await page.getByRole("button", { name: "Explorar demostración" }).click();
+  await page.getByRole("button", { name: "Apuntar", exact: true }).click();
   for (const name of [
     "Dani Romero",
     "Pablo Sánchez",
     "Miguel Torres",
     "Javi López",
-  ]) {
-    await page.getByRole("button", { name: "Apuntar", exact: true }).click();
+  ])
     await page.getByRole("dialog").getByRole("button", { name }).click();
-  }
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Apuntar a / })
+    .click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
   await page.getByRole("button", { name: "Empezar partida" }).click();
   await page
     .getByRole("dialog")
