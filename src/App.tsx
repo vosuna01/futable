@@ -70,6 +70,7 @@ import {
   markWhatsNewSeen,
   shouldShowWhatsNew,
 } from "./whats-new";
+import { runsWaitingVersion } from "./domain/sw-update";
 import "./live.css";
 import "./tablet.css";
 import {
@@ -136,6 +137,7 @@ export default function App() {
     [update, setUpdate] = useState<ServiceWorkerRegistration | null>(null),
     // «Novedades» una vez, después de pulsar «Actualizar aplicación».
     [whatsNew, setWhatsNew] = useState(shouldShowWhatsNew),
+    [premiere, setPremiere] = useState(false),
     [recovery, setRecovery] = useState(passwordFlow),
     // Cada petición de «ver cierre e intro» desde el club sube este contador.
     [replay, setReplay] = useState(0),
@@ -164,36 +166,79 @@ export default function App() {
     history.replaceState(null, "", on ? `${appUrl()}?tablet` : appUrl());
     if (!on) setPage("live");
   };
+  // Solo recarga sola la pestaña donde se ha pulsado «Actualizar aplicación».
+  const updating = useRef(false);
   useEffect(() => {
     if (!("serviceWorker" in navigator) || !import.meta.env.PROD) return;
-    let fresh = false;
+    let registration: ServiceWorkerRegistration | undefined;
     let hasController = Boolean(navigator.serviceWorker.controller);
+    // ¿Esta página ya corre lo que trae `worker`? Lo normal es que sí: la
+    // navegación va primero a la red aunque el worker nuevo siga en espera.
+    const current = (worker: ServiceWorker) =>
+      new Promise<boolean>((resolve) => {
+        const running = [
+          import.meta.url,
+          ...[...document.querySelectorAll("script[src]")].map(
+            (s) => (s as HTMLScriptElement).src,
+          ),
+          ...[...document.querySelectorAll('link[rel="stylesheet"]')].map(
+            (l) => (l as HTMLLinkElement).href,
+          ),
+        ];
+        const channel = new MessageChannel();
+        // A worker from before this check never answers: assume an update.
+        const timer = setTimeout(() => resolve(false), 3000);
+        channel.port1.onmessage = (e) => {
+          clearTimeout(timer);
+          resolve(Array.isArray(e.data) && runsWaitingVersion(running, e.data));
+        };
+        worker.postMessage("SHELL", [channel.port2]);
+      });
+    const consider = (reg: ServiceWorkerRegistration) => {
+      const waiting = reg.waiting;
+      if (!waiting || !navigator.serviceWorker.controller) return;
+      void current(waiting).then((same) => {
+        if (!same) return setUpdate(reg);
+        // Same release: take over the cache silently, nothing to announce.
+        setUpdate(null);
+        waiting.postMessage("ACTIVATE_UPDATE");
+      });
+    };
     navigator.serviceWorker
       .register(appUrl("sw.js"))
       .then((reg) => {
-        if (reg.waiting) setUpdate(reg);
+        registration = reg;
+        consider(reg);
         reg.addEventListener("updatefound", () => {
-          reg.installing?.addEventListener("statechange", () => {
-            if (reg.waiting && navigator.serviceWorker.controller)
-              setUpdate(reg);
-          });
+          reg.installing?.addEventListener("statechange", () => consider(reg));
         });
       })
       .catch(() => {});
-    const reload = () => {
+    let fresh = false;
+    const changed = () => {
       // Initial installation must not interrupt an open form or demo session.
       if (!hasController) {
         hasController = true;
         return;
       }
-      if (!fresh) {
-        fresh = true;
-        location.reload();
+      if (updating.current) {
+        if (!fresh) {
+          fresh = true;
+          location.reload();
+        }
+        return;
       }
+      // Another tab (or this one, silently) activated a worker: announce it
+      // only if this page runs older code, without reloading under the user.
+      const controller = navigator.serviceWorker.controller;
+      if (!controller) return;
+      void current(controller).then((same) =>
+        setUpdate(same ? null : (registration ?? null)),
+      );
     };
-    navigator.serviceWorker.addEventListener("controllerchange", reload);
+    navigator.serviceWorker.addEventListener("controllerchange", changed);
     return () =>
-      navigator.serviceWorker.removeEventListener("controllerchange", reload);
+      navigator.serviceWorker.removeEventListener("controllerchange", changed);
   }, []);
   useEffect(() => {
     setSeasonId("");
@@ -215,12 +260,6 @@ export default function App() {
     const timer = setTimeout(() => setNotice(""), 6500);
     return () => clearTimeout(timer);
   }, [notice]);
-  useEffect(() => {
-    if (data && activeLeague(data)?.rating_epoch) {
-      setWhatsNew(false);
-      markWhatsNewSeen();
-    }
-  }, [data?.league.id, data?.seasons]);
   const navigate = (p: string) => {
     setPage(p);
     setSelected(null);
@@ -612,14 +651,18 @@ export default function App() {
                 className="text-button"
                 onClick={() => {
                   markUpdating();
-                  update.waiting?.postMessage("ACTIVATE_UPDATE");
+                  updating.current = true;
+                  // Si otra pestaña ya activó la versión nueva, basta recargar.
+                  if (update.waiting)
+                    update.waiting.postMessage("ACTIVATE_UPDATE");
+                  else location.reload();
                 }}
               >
                 Actualizar aplicación
               </button>
             </div>
           )}
-          {whatsNew && (
+          {whatsNew && !premiere && (
             <WhatsNew
               onClose={() => {
                 markWhatsNewSeen();
@@ -634,6 +677,7 @@ export default function App() {
               honours={coins.snapshot?.honours}
               onShop={() => navigate("shop")}
               replay={replay}
+              onOpenChange={setPremiere}
             />
           )}
           <div

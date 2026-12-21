@@ -11,6 +11,7 @@ import {
   type LiveSession,
 } from "../../src/domain/live";
 import type { Season } from "../../src/domain/types";
+import { WHATS_NEW } from "../../src/whats-new";
 const user = "91000000-0000-4000-8000-000000000001";
 async function setup(page: Page, retiredOwned = false, initialBalance = 100) {
   // The fake Auth fixture must not open real production Realtime connections.
@@ -71,14 +72,14 @@ async function setup(page: Page, retiredOwned = false, initialBalance = 100) {
     },
   };
   await page.addInitScript(
-    ({ auth }) => {
+    ({ auth, seen }) => {
       localStorage.setItem(
         "sb-foogrwxbycncnifbwlpe-auth-token",
         JSON.stringify(auth),
       );
-      localStorage.setItem("futable:whats-new-seen", "2026-11-25-sesion");
+      localStorage.setItem("futable:whats-new-seen", seen);
     },
-    { auth },
+    { auth, seen: WHATS_NEW.id },
   );
   await page.route(
     "https://foogrwxbycncnifbwlpe.supabase.co/**",
@@ -694,6 +695,38 @@ test("first opening shows recap, explains reset and remembers dismissal", async 
       .filter({ hasText: state.data.seasons[1].name })
       .getByRole("button", { name: /Ver cierre e intro/ }),
   ).toBeVisible();
+});
+
+test("Novedades wait for the premiere and stay open once the T2 data loads", async ({
+  page,
+}) => {
+  await setup(page);
+  // Quien ya usaba la app y no ha visto estas notas.
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("e2e-primed")) {
+      localStorage.setItem("futable:whats-new-seen", "anteriores");
+      sessionStorage.setItem("e2e-primed", "1");
+    }
+  });
+  await page.goto("/");
+  const premiere = page.getByRole("dialog", {
+    name: "Nueva temporada · FutABLE",
+  });
+  await premiere.getByRole("button", { name: "Saltar", exact: true }).click();
+  await expect(premiere).toBeHidden();
+  const notes = page.getByRole("dialog", { name: WHATS_NEW.title });
+  await expect(notes).toBeVisible();
+  // Antes se cerraban solas al llegar los datos de la temporada 2.
+  await page.waitForTimeout(1500);
+  await expect(notes).toBeVisible();
+  await expect(notes.getByText(WHATS_NEW.items[0].title)).toBeVisible();
+  await notes.getByRole("button", { name: "¡Entendido!" }).click();
+  await expect(notes).toBeHidden();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Club", exact: true }).first(),
+  ).toBeAttached();
+  await expect(notes).toHaveCount(0);
 });
 
 test("wardrobe filters, collection and slots keep a coherent preview", async ({

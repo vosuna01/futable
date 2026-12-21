@@ -60,6 +60,7 @@ export function SeasonPremiere({
   honours,
   onShop,
   replay = 0,
+  onOpenChange,
 }: {
   data: Snapshot;
   user: string;
@@ -67,6 +68,8 @@ export function SeasonPremiere({
   onShop: () => void;
   /** Sube de uno en uno cuando alguien pide verlo de nuevo desde el club. */
   replay?: number;
+  /** Mientras está abierto, App aplaza las Novedades para no apilar ventanas. */
+  onOpenChange?: (open: boolean) => void;
 }) {
   const old = useMemo(() => premiereSeason(data, user), [data, user]);
   const current = activeLeague(data),
@@ -230,6 +233,11 @@ export function SeasonPremiere({
     setPlaying(!matchMedia("(prefers-reduced-motion: reduce)").matches);
     setOpen(true);
   }
+  useEffect(() => {
+    onOpenChange?.(open);
+    return () => onOpenChange?.(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   // El enlace vive en Club · Temporadas: aquí solo se escucha la petición.
   const asked = useRef(replay);
   useEffect(() => {

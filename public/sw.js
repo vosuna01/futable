@@ -2,15 +2,15 @@
 const ROOT = new URL("./", self.location.href).pathname;
 const CACHE_PREFIX = "cordoba-shell-" + encodeURIComponent(ROOT) + "-";
 const CACHE = CACHE_PREFIX + "cordoba-shell-v1";
+// scripts/precache.mjs rewrites this list with every built file of the release.
+const SHELL = ["/", "/icon.svg", "/manifest.webmanifest"];
 self.addEventListener("install", (event) =>
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((c) => c.addAll(["/", "/icon.svg", "/manifest.webmanifest"])),
-  ),
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))),
 );
 self.addEventListener("message", (event) => {
   if (event.data === "ACTIVATE_UPDATE") self.skipWaiting();
+  // La página pregunta qué versión trae este worker para no avisar en balde.
+  if (event.data === "SHELL") event.ports[0]?.postMessage(SHELL);
 });
 self.addEventListener("activate", (event) =>
   event.waitUntil(

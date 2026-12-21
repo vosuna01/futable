@@ -45,9 +45,11 @@ sw = sw.replace(
   /["']cordoba-shell-v1["']/,
   JSON.stringify(`cordoba-shell-${version}`),
 );
+const shell = /const SHELL = \[[\s\S]*?\];/;
+if (!shell.test(sw)) throw new Error("sw.js: SHELL list not found");
 sw = sw.replace(
-  /\.addAll\(\[[\s\S]*?\]\)/,
-  `.addAll(${JSON.stringify(files.map((file) => base + file.replace(/^\/+/, "")))})`,
+  shell,
+  `const SHELL = ${JSON.stringify(files.map((file) => base + file.replace(/^\/+/, "")))};`,
 );
 await writeFile(new URL("../dist/sw.js", import.meta.url), sw);
 console.log(`PWA: ${files.length} recursos públicos precargados · ${version}`);

@@ -4,7 +4,7 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-21-siguiente-partida",
+  id: "2026-12-21-novedades-sin-cierre",
   title: "Novedades de FutABLE",
   items: [
     {
@@ -25,17 +25,17 @@ export const WHATS_NEW = {
     {
       icon: "📺",
       title: "Tablet más clara",
-      text: "Los avisos de espera ya se leen, la cola se ve entera antes de empezar y al acabar sale quién entra después.",
-    },
-    {
-      icon: "🎯",
-      title: "Menos toques sin querer",
-      text: "«Gana Madrid» y «Gana Barça» quedan en segundo plano hasta el primer gol, y los «−» sin goles se ven apagados.",
+      text: "Los avisos de espera ya se leen, la cola se ve entera y al acabar sale quién entra después. «Gana» queda en segundo plano hasta el primer gol.",
     },
     {
       icon: "📱",
       title: "Como una app de verdad",
       text: "En el móvil la pantalla ya no se amplía al pellizcar ni con doble toque.",
+    },
+    {
+      icon: "🔔",
+      title: "Avisos que no engañan",
+      text: "Estas novedades ya no se cierran solas, y «Hay una nueva versión disponible» solo sale cuando de verdad la hay.",
     },
   ],
 } as const;
