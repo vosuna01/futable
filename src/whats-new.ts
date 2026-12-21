@@ -4,28 +4,33 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-21-ruleta-pantalla-completa",
+  id: "2026-12-21-resumen-del-ano",
   title: "Novedades de FutABLE",
   items: [
     {
-      icon: "🎡",
-      title: "Ruleta a pantalla completa",
-      text: "Al girar, la ruleta ocupa toda la pantalla y frena justo en la casilla del premio que te ha tocado. Después te enseña tus coins nuevos.",
+      icon: "✨",
+      title: "Tu 2026 en FutABLE",
+      text: "Desde el 23 de diciembre, una tarjeta en Inicio abre tu resumen del año: partidas, pareja ideal, némesis, rachas y zapateros. Al final puedes compartirlo.",
+    },
+    {
+      icon: "👥",
+      title: "Apunta a varios de golpe",
+      text: "En la tablet de pared, marca a todos los que vayan a jugar y apúntalos con un solo botón, en el orden en que los tocas.",
+    },
+    {
+      icon: "📺",
+      title: "Tablet más clara",
+      text: "Los avisos de espera ya se leen, la cola se ve entera antes de empezar y al acabar sale quién entra después.",
+    },
+    {
+      icon: "🎯",
+      title: "Menos toques sin querer",
+      text: "«Gana Madrid» y «Gana Barça» quedan en segundo plano hasta el primer gol, y los «−» sin goles se ven apagados.",
     },
     {
       icon: "📱",
-      title: "Adiós al aviso rojo en iPhone",
-      text: "En iPhone, girar la ruleta, apostar o comprar en la tienda enseñaba un error aunque se guardaba bien. Ya no pasa.",
-    },
-    {
-      icon: "⚽",
-      title: "El marcador, lo primero",
-      text: "En Partida en directo el marcador y los botones de gol están arriba. «Gana» se ilumina cuando un equipo llega al objetivo.",
-    },
-    {
-      icon: "🎟️",
-      title: "Apuestas en tres pasos",
-      text: "Toca la pareja que crees que gana, afina el marcador y, si quieres, despliega los goleadores.",
+      title: "Como una app de verdad",
+      text: "En el móvil la pantalla ya no se amplía al pellizcar ni con doble toque.",
     },
   ],
 } as const;

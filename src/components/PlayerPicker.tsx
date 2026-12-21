@@ -63,9 +63,7 @@ export function PlayerPicker({
                 disabled={disabled}
                 aria-pressed={onPickMany ? order > 0 : undefined}
                 className={order ? "picked" : undefined}
-                onClick={() =>
-                  onPickMany ? toggle(p.id) : onPick?.(p.id)
-                }
+                onClick={() => (onPickMany ? toggle(p.id) : onPick?.(p.id))}
               >
                 <Avatar player={p} size="small" />
                 {p.name}
@@ -94,7 +92,9 @@ export function PlayerPicker({
             disabled={disabled || !picked.length}
             onClick={() => onPickMany(picked)}
           >
-            {picked.length > 1 ? `Apuntar a ${picked.length}` : "Apuntar a la cola"}
+            {picked.length > 1
+              ? `Apuntar a ${picked.length}`
+              : "Apuntar a la cola"}
           </button>
         </div>
       )}

@@ -433,21 +433,23 @@ test("la sala de espera se lee, se apunta a varios de una vez y el final dice qu
   await page.goto("/?tablet");
   await page.getByRole("button", { name: "Explorar demostración" }).click();
   // Los títulos de espera se ven sobre el fondo oscuro.
-  const title = page.getByRole("heading", { name: "No hay partida en directo." });
+  const title = page.getByRole("heading", {
+    name: "No hay partida en directo.",
+  });
   await expect(title).toHaveCSS("color", "rgb(244, 242, 251)");
   await page.getByRole("button", { name: "Apuntar", exact: true }).click();
   const dialog = page.getByRole("dialog");
   const confirm = dialog.getByRole("button", { name: /^Apuntar a / });
   await expect(confirm).toBeDisabled();
-  for (const name of names)
-    await dialog.getByRole("button", { name }).click();
+  for (const name of names) await dialog.getByRole("button", { name }).click();
   // Tocar otra vez desmarca; volver a tocar lo pone al final.
   await dialog.getByRole("button", { name: names[4] }).click();
   await expect(confirm).toHaveText("Apuntar a 4");
   await dialog.getByRole("button", { name: names[4] }).click();
-  await expect(
-    dialog.getByRole("button", { name: names[4] }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByRole("button", { name: names[4] })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await confirm.click();
   await expect(dialog).not.toBeVisible();
   await expect(page.getByText("5 jugadores a la cola.")).toBeVisible();

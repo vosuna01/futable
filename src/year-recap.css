@@ -1,0 +1,276 @@
+/* Resumen del año («Tu 2026 en FutABLE»): tarjeta de Inicio y pantallas. */
+.year-recap-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #21193c 0%, #3a2d6b 55%, #1da099 100%);
+  color: #fff;
+  text-align: left;
+  box-shadow: 0 10px 28px rgba(33, 25, 60, 0.25);
+}
+.year-recap-card > svg:first-child {
+  flex-shrink: 0;
+  color: #b0ca62;
+}
+.year-recap-card span {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+.year-recap-card small {
+  color: #b0ca62;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.year-recap-card strong {
+  font-size: 19px;
+}
+.year-recap-card em {
+  font-style: normal;
+  font-size: 13px;
+  opacity: 0.85;
+}
+.year-recap {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: max(14px, env(safe-area-inset-top)) 18px
+    max(18px, env(safe-area-inset-bottom));
+  color: #fff;
+  background: #21193c;
+  transition: background 0.6s ease;
+}
+.year-recap.tone-teal {
+  background: linear-gradient(160deg, #0f5f5a, #1da099);
+}
+.year-recap.tone-red {
+  background: linear-gradient(160deg, #4a1426, #a50044);
+}
+.year-recap.tone-lime {
+  background: linear-gradient(160deg, #2c3a12, #6f8a2a);
+}
+.year-recap.tone-gold {
+  background: linear-gradient(160deg, #5a4210, #c9971f);
+}
+.year-recap.tone-zapatero {
+  background: linear-gradient(160deg, #21193c, #4a1426);
+}
+.year-recap.tone-violet,
+.year-recap.tone-end {
+  background: linear-gradient(160deg, #21193c, #3a2d6b);
+}
+.yr-progress {
+  display: flex;
+  gap: 5px;
+  padding-right: 52px;
+}
+.yr-progress i {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+  position: relative;
+}
+.yr-progress i.done {
+  background: #fff;
+}
+.yr-progress i.now::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  transform-origin: left;
+  animation: yr-fill linear forwards;
+  animation-duration: inherit;
+}
+@keyframes yr-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.yr-close {
+  position: absolute;
+  top: max(6px, calc(env(safe-area-inset-top) - 8px));
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+.yr-slide {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  animation: yr-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+@keyframes yr-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+}
+.yr-slide small {
+  color: #b0ca62;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.yr-slide h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(28px, 8vw, 44px);
+  line-height: 1.1;
+}
+.yr-slide p {
+  margin: 0;
+  font-size: 17px;
+  opacity: 0.9;
+}
+.yr-slide .yr-big {
+  font-size: clamp(72px, 26vw, 140px);
+  font-weight: 900;
+  line-height: 0.95;
+  opacity: 1;
+  font-variant-numeric: tabular-nums;
+}
+.yr-slide .yr-line {
+  font-size: 20px;
+  font-weight: 700;
+  opacity: 1;
+}
+.yr-slide .avatar.large {
+  width: 120px;
+  height: 120px;
+  font-size: 40px;
+  border: 4px solid #b0ca62;
+}
+.yr-stamp {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 8px 22px;
+  border: 5px solid #ff3b5c;
+  border-radius: 12px;
+  background: #fff;
+  color: #e0123c;
+  font-size: clamp(34px, 11vw, 60px);
+  font-weight: 900;
+  transform: rotate(-8deg);
+  animation: yr-stamp 0.6s 0.15s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes yr-stamp {
+  from {
+    transform: rotate(-8deg) scale(2.4);
+    opacity: 0;
+  }
+}
+.yr-awards {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+.yr-awards li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "label count" "name count";
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  text-align: left;
+}
+.yr-awards span {
+  grid-area: label;
+  font-size: 13px;
+  opacity: 0.8;
+}
+.yr-awards strong {
+  grid-area: name;
+  font-size: 17px;
+}
+.yr-awards em {
+  grid-area: count;
+  align-self: center;
+  font-style: normal;
+  font-size: 26px;
+  font-weight: 900;
+}
+.yr-share,
+.yr-again {
+  min-height: 50px;
+  padding: 0 22px;
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: 800;
+}
+.yr-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  border: 0;
+  background: #b0ca62;
+  color: #21193c;
+}
+.yr-again {
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  background: transparent;
+  color: #fff;
+}
+.yr-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+}
+.yr-nav button {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+.yr-nav button:disabled {
+  opacity: 0.3;
+}
+.yr-nav span {
+  font-size: 14px;
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .yr-slide,
+  .yr-stamp {
+    animation: none;
+  }
+}
+.yr-slide .avatar {
+  background: #fff;
+  color: #21193c;
+}

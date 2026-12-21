@@ -80,6 +80,8 @@ import {
 } from "./domain/competitions";
 import { CompetitionPanel } from "./components/CompetitionPanel";
 import { SeasonPremiere, premiereSeason } from "./components/SeasonPremiere";
+import { YearRecapCard } from "./components/YearRecap";
+import { recapYearFor } from "./domain/year-recap";
 import { Shop } from "./components/Shop";
 const nav = [
   ["home", "Inicio", Home],
@@ -305,6 +307,11 @@ export default function App() {
     ? data.players[0]
     : data.players.find((p) => p.account_id === league.session?.user.id);
   const allTime = seasonId === "all";
+  // Resumen del año: del 23/12 al 15/01. En la demo, siempre, con el año de
+  // sus partidas (para probarlo).
+  const recapYear = demo
+    ? Math.max(0, ...data.matches.map((m) => +m.played_at.slice(0, 4))) || null
+    : recapYearFor(new Date());
   const bettingSeason =
     data.seasons.find((s) => s.id === liveMatch.session?.season_id) ?? season;
   const rules = allTime ? defaultRules : season || defaultRules;
@@ -841,6 +848,13 @@ export default function App() {
                   </h1>
                 </div>
               </div>
+              {ownPlayer && recapYear && (
+                <YearRecapCard
+                  data={data}
+                  playerId={ownPlayer.id}
+                  year={recapYear}
+                />
+              )}
               {ownPlayer && ownStats && (
                 <section className="personal-season" aria-label="Tu temporada">
                   <button
