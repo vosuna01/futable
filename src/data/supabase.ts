@@ -32,6 +32,8 @@ export const emailDeliveryEnabled =
  * haber recibido el resultado. Los websockets de Realtime no pasan por aquí.
  */
 export const DEADLINE = 15000;
+// Estados que por especificación no pueden llevar cuerpo.
+const NULL_BODY = new Set([101, 103, 204, 205, 304]);
 export function withDeadline(
   send: typeof fetch,
   wait = DEADLINE,
@@ -50,7 +52,9 @@ export function withDeadline(
       // Supabase consumes complete JSON responses. Buffer them within the same
       // deadline so a stalled body cannot leave its caller's lock held forever.
       const body = await response.arrayBuffer();
-      return new Response(body, {
+      // Safari/iOS da un `body` (vacío) también en 204: rehacer la respuesta
+      // con él lanza TypeError y una RPC `void` ya guardada parecería fallida.
+      return new Response(NULL_BODY.has(response.status) ? null : body, {
         status: response.status,
         statusText: response.statusText,
         headers: response.headers,

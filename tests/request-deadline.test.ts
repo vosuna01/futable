@@ -91,6 +91,23 @@ describe("Las peticiones no se quedan colgadas", () => {
     expect((await withDeadline(empty)("/x")).status).toBe(204);
   });
 
+  it("acepta un 204 que trae cuerpo vacío, como en Safari/iOS", async () => {
+    // WebKit entrega `body` no nulo en los 204 de las RPC `void`
+    // (coins_command, shop_command): la ruleta salía en rojo aunque se guardase.
+    const webkit204 = (async () =>
+      ({
+        status: 204,
+        statusText: "No Content",
+        headers: new Headers({ "X-Revision": "3" }),
+        body: new ReadableStream(),
+        arrayBuffer: async () => new ArrayBuffer(0),
+      }) as unknown as Response) as typeof fetch;
+    const response = await withDeadline(webkit204)("/x");
+    expect(response.status).toBe(204);
+    expect(response.headers.get("X-Revision")).toBe("3");
+    expect(response.body).toBeNull();
+  });
+
   it("respeta también una señal ya cancelada incluida en un Request", async () => {
     const caller = new AbortController();
     caller.abort();
