@@ -62,6 +62,12 @@ SemaphoreHandle_t loginMtx;     // un solo login a la vez
 LiveView V;
 int pend[2] = {0, 0};           // goles locales sin confirmar
 std::atomic<int> inflight{0};   // comandos en cola o enviándose
+// El pendiente del comando en curso ya se ha descontado (viewMtx). Lo pone
+// parseSession en el mismo instante en que entra el marcador nuevo; si no llega
+// a hacerlo, cmdTask lo descuenta al terminar, sea cual sea el motivo. Así
+// ninguna salida puede dejar un gol fantasma sumado en pantalla.
+bool pendSettled = false;
+std::atomic<uint32_t> lastPressAt{0};    // millis() de la última pulsación
 
 // --- Estado de red compartido (netMtx) ---
 String token, userId, leagueId, seasonId, sessionId, sessionSeason;
@@ -351,7 +357,8 @@ bool parseSession(JsonVariant row, const Cmd* confirmed) {
         else n.names[t][p][0] = '\0';
       }
     }
-    for (JsonObject g : st["goal_log"].as<JsonArray>()) {
+    JsonArray goalLog = st["goal_log"].as<JsonArray>();
+    for (JsonObject g : goalLog) {
       const char* gt = g["team"] | "";
       const char* gp = g["player"] | "";
       for (uint8_t t = 0; t < 2; t++)
@@ -368,16 +375,21 @@ bool parseSession(JsonVariant row, const Cmd* confirmed) {
   }
   curRound = n.round;
   int target = seasonTarget;
-  nUnlock();
 
+  // Sin soltar netMtx: si no, la otra tarea podría publicar una fila más nueva
+  // entre medias y esta la pisaría en pantalla. (Orden siempre netMtx -> viewMtx.)
   vLock();
   n.wifi = V.wifi; n.online = V.online;          // los gestiona la tarea de sondeo
   if (!n.session) n.target = target;
   memcpy(n.err, V.err, sizeof(n.err));
   memcpy(n.note, V.note, sizeof(n.note)); n.noteAt = V.noteAt;
   V = n;
-  if (confirmed && confirmed->type == C_GOAL) pend[confirmed->team] -= confirmed->delta;
+  if (confirmed && confirmed->type == C_GOAL && !pendSettled) {
+    pend[confirmed->team] -= confirmed->delta;
+    pendSettled = true;
+  }
   vUnlock();
+  nUnlock();
   return true;
 }
 
@@ -410,74 +422,92 @@ bool fetchSession(Conn& c, uint32_t timeoutMs) {
 }
 
 // ---------------------------------------------------------------- comandos
-// Reintenta con el MISMO operation_id si se pierde la respuesta (la web no lo
-// duplica). Si otro dispositivo cambió la sesión entre medias, relee y reintenta
-// solo si sigue siendo la misma partida.
+uint32_t cmdWifiDrops = 0;       // cortes de WiFi vistos por la conexión de comandos
+
+// Tras un corte de WiFi el socket antiguo está muerto aunque parezca abierto:
+// se cierra para no gastar un intento entero esperando una respuesta.
+void refreshCmdConn() {
+  uint32_t drops = wifiDrops.load();
+  if (drops != cmdWifiDrops) { cmdWifiDrops = drops; cmdConn.tls.stop(); }
+}
+
+// Envía un gol o una victoria e insiste mientras siga siendo la misma partida y
+// no hayan pasado CMD_MAX_AGE_MS desde la pulsación (cuenta desde que se pulsó,
+// así una cola atascada caduca entera a la vez y no va sumando esperas).
+//
+// Un reintento por respuesta perdida repite la petición EXACTA (mismo
+// operation_id y mismo contenido): si la web ya la aplicó, devuelve el resultado
+// sin duplicarla. Solo si la web contesta que la sesión ha cambiado (rechazo
+// seguro: no la aplicó) se relee y se prepara una petición nueva.
 void exec(const Cmd& c) {
   const char* action = c.type == C_GOAL ? "goal" : "result";
-  String op = newUuid();
-  bool staleRetried = false;
-  for (int attempt = 0; attempt < CMD_ATTEMPTS; attempt++) {
-    if (!sessionOk() && !login(cmdConn)) { vTaskDelay(pdMS_TO_TICKS(300)); continue; }
-    JsonDocument b;
-    String t;
-    nLock();
-    bool sameRound = c.round == curRound, open = sessionId.length() > 0;
-    t = token;
-    b["p_league"] = leagueId;
-    b["p_action"] = action;
-    JsonObject in = b["p_input"].to<JsonObject>();
-    in["operation_id"] = op;
-    in["season_id"] = seasonId;
-    in["session_id"] = sessionId;
-    in["revision"] = revision;
-    if (c.type == C_RESULT) in["winner"] = TEAM[c.team];
-    if (c.type == C_GOAL) {
-      in["team"] = TEAM[c.team];
-      in["delta"] = c.delta;
-      // El botón está en el puesto: se apunta a quien ocupa ese puesto ahora.
-      if (c.post <= FORWARD && courtIds[c.team][c.post].length()) in["player"] = courtIds[c.team][c.post];
-    }
-    nUnlock();
-    if (!sameRound) { setNote("Partida cambiada: pulsación ignorada"); return; }
-    if (!open) { setNote("No hay partida en directo"); return; }
+  String body;                   // petición en curso; vacía = hay que prepararla
+  uint32_t tries = 0;
+  while (millis() - c.at < CMD_MAX_AGE_MS) {
+    if (WiFi.status() != WL_CONNECTED) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }   // microcorte: espera
+    refreshCmdConn();
+    if (!sessionOk() && !login(cmdConn)) { vTaskDelay(pdMS_TO_TICKS(CMD_RETRY_MS)); continue; }
 
-    String body, resp;
-    serializeJson(b, body);
+    String t;
+    if (!body.length()) {
+      JsonDocument b;
+      nLock();
+      bool sameRound = c.round == curRound, open = sessionId.length() > 0;
+      b["p_league"] = leagueId;
+      b["p_action"] = action;
+      JsonObject in = b["p_input"].to<JsonObject>();
+      in["operation_id"] = newUuid();
+      in["season_id"] = seasonId;
+      in["session_id"] = sessionId;
+      in["revision"] = revision;
+      if (c.type == C_RESULT) in["winner"] = TEAM[c.team];
+      if (c.type == C_GOAL) {
+        in["team"] = TEAM[c.team];
+        in["delta"] = c.delta;
+        // El botón está en el puesto: se apunta a quien ocupa ese puesto ahora.
+        if (c.post <= FORWARD && courtIds[c.team][c.post].length()) in["player"] = courtIds[c.team][c.post];
+      }
+      nUnlock();
+      if (!open) { setNote("No hay partida en directo"); return; }
+      if (!sameRound) { setNote("Partida cambiada: pulsación ignorada"); return; }
+      serializeJson(b, body);
+    }
+
+    String resp;
+    t = currentToken();
     uint32_t t0 = millis();
+    tries++;
     int code = request(cmdConn, true, "/rest/v1/rpc/live_session_command", body, resp, t, CMD_TIMEOUT_MS);
-    Serial.printf("[net] %s -> HTTP %d en %lu ms (pulsado hace %lu ms)\n", action, code,
-                  (unsigned long)(millis() - t0), (unsigned long)(millis() - c.at));
+    Serial.printf("[net] %s -> HTTP %d en %lu ms (pulsado hace %lu ms, intento %lu)\n", action, code,
+                  (unsigned long)(millis() - t0), (unsigned long)(millis() - c.at), (unsigned long)tries);
 
     if (code == 200) {
       lastCmdMs = millis() - c.at;
       if (c.type == C_RESULT) setNote("Victoria confirmada");
       JsonDocument d;
-      if (!deserializeJson(d, resp) && parseSession(d.as<JsonVariant>(), &c)) return;
-      // Sin fila utilizable: el pendiente se descuenta igualmente (lo hace la
-      // siguiente lectura con el marcador real).
-      vLock(); if (c.type == C_GOAL) pend[c.team] -= c.delta; vUnlock();
+      if (!deserializeJson(d, resp)) parseSession(d.as<JsonVariant>(), &c);
       return;
     }
     if (code == 401) { dropToken(t); continue; }
-    if (code < 0 || code >= 500) { vTaskDelay(pdMS_TO_TICKS(CMD_RETRY_MS)); continue; }   // misma op
+    if (code < 0 || code >= 500 || code == 408 || code == 429) {   // sin respuesta: misma petición
+      vTaskDelay(pdMS_TO_TICKS(CMD_RETRY_MS));
+      continue;
+    }
 
     String m = apiMessage(resp);
-    if (m.indexOf("ha cambiado") >= 0 && !staleRetried) {
-      staleRetried = true;
-      // Relee con la conexión de comandos: no espera a la tarea de sondeo.
-      if (!fetchSession(cmdConn, CMD_TIMEOUT_MS)) continue;
-      op = newUuid();                    // petición nueva con la revisión actual
+    if (m.indexOf("ha cambiado") >= 0) {
+      Serial.println("[net] Otro dispositivo cambió la sesión: releo y reintento");
+      if (!fetchSession(cmdConn, CMD_TIMEOUT_MS)) vTaskDelay(pdMS_TO_TICKS(CMD_RETRY_MS));
+      body = "";                 // petición nueva con la revisión actual
       continue;
     }
     Serial.printf("[net] La web dice: %s\n", m.c_str());
     setNote(m.c_str());
     fetchSession(cmdConn, CMD_TIMEOUT_MS);       // muestra lo que la web sí tiene
-    vLock(); if (c.type == C_GOAL) pend[c.team] -= c.delta; vUnlock();
     return;
   }
-  setNote("Sin respuesta de la web");
-  vLock(); if (c.type == C_GOAL) pend[c.team] -= c.delta; vUnlock();
+  Serial.printf("[net] %s abandonado tras %lu ms\n", action, (unsigned long)(millis() - c.at));
+  setNote(c.type == C_GOAL ? "Gol NO enviado: revisa el marcador" : "Victoria NO enviada: vuelve a pulsar");
 }
 
 // ---------------------------------------------------------------- señal de vida
@@ -499,6 +529,8 @@ void heartbeat() {
   p["uptime"] = millis() / 1000;
   p["pending"] = inflight.load();
   p["heap"] = ESP.getFreeHeap();
+  p["block"] = ESP.getMaxAllocHeap();       // mayor bloque libre: lo que necesita un handshake TLS
+  p["minheap"] = ESP.getMinFreeHeap();      // mínimo desde el arranque
   p["err"] = v.err;
   p["lat"] = lastCmdMs.load();                                   // ms del último gol
   uint32_t ok = lastPollOkAt.load();
@@ -519,15 +551,22 @@ void cmdTask(void*) {
     uint32_t since = millis() - lastBeat;
     TickType_t wait = pdMS_TO_TICKS(since >= HEARTBEAT_MS ? 0 : HEARTBEAT_MS - since);
     if (xQueueReceive(cmdQ, &c, wait) == pdTRUE) {
-      if (WiFi.status() == WL_CONNECTED) exec(c);
-      else { setNote("Sin WiFi: gol no enviado"); vLock(); if (c.type == C_GOAL) pend[c.team] -= c.delta; vUnlock(); }
+      vLock(); pendSettled = false; vUnlock();
+      exec(c);
+      vLock();
+      if (c.type == C_GOAL && !pendSettled) pend[c.team] -= c.delta;
+      pendSettled = true;
+      vUnlock();
       inflight--;
       continue;
     }
+    // Recién pulsado un botón puede venir otro: el latido espera su turno.
+    uint32_t pressed = lastPressAt.load();
+    if (pressed && millis() - pressed < BEAT_QUIET_MS) { vTaskDelay(pdMS_TO_TICKS(20)); continue; }
     lastBeat = millis();
     bool ready;
     vLock(); ready = V.online; vUnlock();
-    if (ready && WiFi.status() == WL_CONNECTED) heartbeat();
+    if (ready && WiFi.status() == WL_CONNECTED) { refreshCmdConn(); heartbeat(); }
   }
 }
 
@@ -627,9 +666,16 @@ bool timeFromHttps() {
 }
 
 void pollTask(void*) {
-  uint32_t wifiSince = 0, lostSince = millis(), dataAt = 0, lastPoll = 0;
+  uint32_t wifiSince = 0, lostSince = millis(), dataAt = 0, lastPoll = 0, memAt = 0;
   bool scanned = false, ntpLogged = false, netChecked = false;
   for (;;) {
+    if (millis() - memAt >= MEM_LOG_MS) {
+      memAt = millis();
+      Serial.printf("[mem] %lu s · libre %u · mayor bloque %u · mínimo %u · señal %d dBm · fallos %lu · cortes %lu · último gol %lu ms\n",
+                    (unsigned long)(millis() / 1000), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap(),
+                    (unsigned)ESP.getMinFreeHeap(), (int)WiFi.RSSI(), (unsigned long)netFails.load(),
+                    (unsigned long)wifiDrops.load(), (unsigned long)lastCmdMs.load());
+    }
     bool wifi = WiFi.status() == WL_CONNECTED;
     vLock(); V.wifi = wifi; if (!wifi) V.online = false; vUnlock();
     if (!wifi) {
@@ -691,11 +737,13 @@ void pollTask(void*) {
 }
 
 void send(const Cmd& c) {
+  lastPressAt = millis();
   inflight++;
   vLock(); if (c.type == C_GOAL) pend[c.team] += c.delta; vUnlock();
   if (xQueueSend(cmdQ, &c, 0) != pdTRUE) {
     inflight--;
     vLock(); if (c.type == C_GOAL) pend[c.team] -= c.delta; vUnlock();
+    setNote("Demasiados goles por enviar: espera");
   }
 }
 

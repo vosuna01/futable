@@ -51,7 +51,8 @@ static bool targetReached(const LiveView& v, const int score[2]) {
 }
 
 static void handleButton(ButtonEvent e, uint8_t i, const LiveView& v) {
-  if (!v.online) { say("Sin conexión con la web"); return; }
+  // En un microcorte con partida en juego el gol se guarda y sale al reconectar.
+  if (!v.online && !v.court) { say("Sin conexión con la web"); return; }
   if (!v.session) { say("Fichaos en la app"); return; }
   if (!v.court) { say("Empezad en la tablet"); return; }
 
@@ -84,6 +85,7 @@ static void handleButton(ButtonEvent e, uint8_t i, const LiveView& v) {
   }
   lastGoalAt = millis();
   Net::goal(t, +1, p);
+  if (!v.online) say("Gol guardado: sin red");
 }
 
 void setup() {

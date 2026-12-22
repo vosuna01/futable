@@ -54,16 +54,20 @@
 // si en 3 s no hay respuesta es que la red ha tropezado y conviene reintentar ya.
 #define POLL_TIMEOUT_MS    3000
 // Goles: la web responde en ~0,3 s (p95 0,5 s). Cada intento espera hasta 4 s y
-// se reintenta con el mismo operation_id (la web no lo duplica).
+// se repite la misma petición (la web no la duplica) mientras siga la partida.
 #define CMD_TIMEOUT_MS     4000
 #define CMD_RETRY_MS       300
-#define CMD_ATTEMPTS       4
+// Tiempo máximo desde la pulsación, cortes de WiFi incluidos. Pasado, se avisa en
+// pantalla y se abandona: un gol más tardío confundiría más que ayudaría.
+#define CMD_MAX_AGE_MS     20000
 // Señal de vida para la tablet («Marcador conectado»). Va por la conexión de los
 // goles (la mantiene abierta) y nunca retrasa uno: se envía solo si no hay
 // ninguno en cola y con plazo corto.
 #define HEARTBEAT_MS       4000
 #define BEAT_TIMEOUT_MS    1500
-#define FW_VERSION         "2026-12-21"
+#define BEAT_QUIET_MS      1500    // sin latidos justo después de pulsar un botón
+#define MEM_LOG_MS         30000   // memoria y señal por el monitor serie
+#define FW_VERSION         "2026-12-22"
 #define DEFAULT_TARGET     3       // goles para ganar si ni la sesión ni la temporada lo indican
 #define MAX_PLAYERS        128     // jugadores de la liga que se guardan para los nombres
 // 1 = no verificar el certificado HTTPS (SOLO para depurar si falla la conexión).

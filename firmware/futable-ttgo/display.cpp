@@ -78,11 +78,14 @@ void Display::render(const LiveView& v, const int score[2], bool ending, const c
   if (!v.wifi) {
     title("FUTBOLÍN");
     oled.drawUTF8(0, 30, "Conectando WiFi...");
+    oled.setFont(SMALL);
+    if (bottom) drawFit(0, 63, bottom, 128);
   } else if (!v.online) {
     title("FUTBOLÍN");
     oled.drawUTF8(0, 26, "Conectando FutABLE...");
     oled.setFont(SMALL);
-    if (v.err[0]) wrapped(v.err, 42, 3, 9);
+    if (bottom) drawFit(0, 63, bottom, 128);
+    else if (v.err[0]) wrapped(v.err, 42, 3, 9);
   } else if (!v.session) {
     title("EN DIRECTO");
     oled.drawUTF8(0, 28, "No hay partida en");

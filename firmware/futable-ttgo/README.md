@@ -57,7 +57,7 @@ La web solo deja sumar goles y guardar resultados del directo a quien está **fi
 
 - En pantalla: `D` (defensa) y `A` (ataque/delantero) de cada equipo y, a la derecha de cada nombre, sus goles en la partida.
 - El marcador es el mismo que el de la tablet y la app: lo que se suma en un sitio aparece en el otro en ~2 s.
-- Sin internet la placa no apunta nada (el directo vive en la web).
+- En un microcorte de WiFi, el gol se guarda y se envía al reconectar, hasta 20 s después de pulsar (`CMD_MAX_AGE_MS`). Sin internet durante más tiempo la placa no apunta nada y lo avisa en pantalla.
 
 ## 4. Qué hace por dentro
 
@@ -69,13 +69,14 @@ Dos tareas en segundo plano (core 0), cada una con **su propia conexión HTTPS p
 Hasta la versión `2026-12-10` todo iba en una sola tarea en serie: una lectura atascada (8 s de timeout y reintentos) retrasaba los goles pulsados y se comía los latidos, y la tablet daba la placa por perdida aunque siguiera viva. Medido en producción el 17/12: la web contesta los goles en 0,26 s de media (p95 0,5 s); los retrasos estaban en la placa.
 
 - El handshake TLS tiene un plazo de 5 s (desde `2026-12-21`; antes, los 120 s por defecto del core). El 21/12 en producción la placa antigua se quedó muda ~133 s tres veces y soltó luego varios goles de golpe: un microcorte de WiFi a mitad de handshake la dejaba colgada.
-- Si se pierde la respuesta de un gol, se reintenta (hasta 4 veces, 4 s cada una) con el mismo `operation_id` y la web no lo duplica.
-- Si otro dispositivo ha cambiado la sesión entre medias, la placa relee (por la conexión de goles, sin esperar a la otra tarea) y reintenta; si mientras tanto se guardó la partida, la pulsación se descarta para no sumarla a la siguiente.
+- Si se pierde la respuesta de un gol, se repite **exactamente la misma petición** (mismo `operation_id` y mismo contenido) mientras siga la misma partida y no pasen 20 s desde la pulsación; si la web ya lo había aplicado, no lo duplica. El plazo cuenta desde que se pulsó: una cola atascada caduca a la vez en vez de ir sumando esperas.
+- Si otro dispositivo ha cambiado la sesión entre medias, la placa relee (por la conexión de goles, sin esperar a la otra tarea) y reintenta las veces que haga falta; si mientras tanto se guardó la partida, la pulsación se descarta para no sumarla a la siguiente.
 - Las lecturas que llegan fuera de orden (una revisión más antigua que la ya mostrada) se descartan.
 - La placa no envía `start`.
 - El monitor serie (115200) muestra cada paso con el prefijo `[net]`; cada gol indica el tiempo de la petición y el total desde la pulsación.
+- Cada 30 s, una línea `[mem]` con la memoria libre, el **mayor bloque libre** (lo que limita abrir una conexión TLS), el mínimo desde el arranque, la señal, los fallos y los cortes de WiFi. Si el mayor bloque baja con las horas, la memoria se está fragmentando.
 
-- **Señal de vida:** cada `HEARTBEAT_MS` (4 s), con la sesión iniciada y sin goles en cola, envía un latido por Realtime Broadcast (`/realtime/v1/api/broadcast`, tema `scoreboard:<league_id>`) con `fw`, `rssi`, `uptime`, `pending`, `heap`, `err` y, desde `2026-12-17`, `lat` (ms desde la pulsación hasta la respuesta del último gol), `poll` (s desde la última lectura correcta), `fails` (peticiones sin respuesta) y `drops` (cortes de WiFi). La tablet lo muestra como «Marcador conectado», «va lento» (gol > 2 s o lectura > 10 s) o «WiFi débil», y al tocarlo enseña esas cifras. Plazo de 1,5 s y sin reintentos: nunca retrasa un gol. `FW_VERSION` en `config.h` identifica la versión flasheada.
+- **Señal de vida:** cada `HEARTBEAT_MS` (4 s), con la sesión iniciada y sin goles en cola, envía un latido por Realtime Broadcast (`/realtime/v1/api/broadcast`, tema `scoreboard:<league_id>`) con `fw`, `rssi`, `uptime`, `pending`, `heap`, `err` y, desde `2026-12-17`, `lat` (ms desde la pulsación hasta la respuesta del último gol), `poll` (s desde la última lectura correcta), `fails` (peticiones sin respuesta) y `drops` (cortes de WiFi). La tablet lo muestra como «Marcador conectado», «va lento» (gol > 2 s o lectura > 10 s) o «WiFi débil», y al tocarlo enseña esas cifras. Desde `2026-12-22` incluye `block` y `minheap` (mayor bloque libre y mínimo de memoria). No se envía justo después de una pulsación; si coincide con un gol, este espera como mucho a que acabe el latido (1,5 s, algo más si hay que reabrir la conexión). `FW_VERSION` en `config.h` identifica la versión flasheada.
 - **Liga y Copa a la vez:** la placa usa la temporada de la **sesión de la mesa** (`live_sessions.season_id`) para sus comandos y para los goles para ganar, y la relee si la mesa pasa de Liga a Copa (ver `docs/COPA-AFTERWORK.md`).
 - **WiFi:** sin ahorro de energía y a potencia máxima (19,5 dBm). Si la tablet sigue marcando cortes o «WiFi débil» (por debajo de −75 dBm), acerca la placa al router o pon un repetidor de 2,4 GHz cerca de la mesa: es lo que más mejora la latencia.
 
