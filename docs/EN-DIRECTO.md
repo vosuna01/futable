@@ -31,9 +31,9 @@ Los partidos jugados se cuentan por sesión y **se conservan aunque te desfiches
 
 Dentro del grupo de los que ya han jugado, los dos perdedores salen a la vez, así que hay que decidir cuál va antes:
 
-- Pasa primero quien **llevaba más tiempo esperando antes de entrar** a la partida que acaba de perder.
-- Si ambos habían esperado lo mismo, pasa primero quien **lleva menos partidas jugadas ese día** (migración 010).
-- Solo si también han jugado las mismas — la primera ronda de la sesión, por ejemplo — **se sortea**.
+- Pasa primero quien **lleva menos partidas jugadas ese día** (migración `20261222120000`; antes mandaba la espera).
+- Si han jugado las mismas, pasa primero quien **llevaba más tiempo esperando antes de entrar** a la partida que acaba de perder.
+- Solo si también habían esperado lo mismo — la primera ronda de la sesión, por ejemplo — **se sortea**.
 
 Un banner en lo alto de la pantalla dice si estás jugando, si esperas y en qué puesto de la cola vas.
 

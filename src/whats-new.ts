@@ -4,33 +4,18 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-21-ruleta-apuestas-conexiones",
+  id: "2026-12-22-orden-perdedores",
   title: "Novedades de FutABLE",
   items: [
     {
-      icon: "🎡",
-      title: "Ruleta a pantalla completa",
-      text: "Al girar ocupa toda la pantalla y frena justo en el premio que te toca.",
-    },
-    {
-      icon: "🎟️",
-      title: "Apuestas en tres pasos",
-      text: "Toca la pareja que crees que gana, afina el marcador y, si quieres, añade goleadores.",
-    },
-    {
-      icon: "📱",
-      title: "Adiós al error falso en iPhone",
-      text: "Girar, apostar o comprar ya no enseña un aviso rojo cuando sí se guardaba.",
+      icon: "🔄",
+      title: "Quien ha jugado menos, vuelve antes",
+      text: "Al perder, de los dos que salís va antes en la cola quien lleva menos partidas hoy. Si empatáis, quien esperó más.",
     },
     {
       icon: "⚽",
-      title: "Botones de la mesa más fiables",
-      text: "Si se corta la wifi, el marcador se recupera en segundos en vez de quedarse colgado.",
-    },
-    {
-      icon: "🔔",
-      title: "Avisos que no engañan",
-      text: "Estas novedades ya no se cierran solas y «Nueva versión» solo sale cuando la hay.",
+      title: "Ningún gol se queda por el camino",
+      text: "Si se corta la wifi, el marcador de la mesa guarda el gol y lo envía al volver.",
     },
   ],
 } as const;

@@ -19,17 +19,19 @@ const opened = () =>
 describe("Desempate entre los dos perdedores", () => {
   const a = { id: "a", waited: 1 },
     b = { id: "b", waited: 1 };
-  it("con la misma espera sale primero quien ha jugado menos hoy, sin sorteo", () => {
+  it("sale primero quien ha jugado menos hoy, sin sorteo", () => {
     for (const coin of [0, 0.4, 0.6, 0.99]) {
       expect(loserOrder(a, b, coin, { a: 4, b: 1 })).toEqual([b, a]);
       expect(loserOrder(a, b, coin, { a: 1, b: 4 })).toEqual([a, b]);
     }
   });
-  it("la espera más larga sigue mandando", () => {
-    expect(loserOrder({ id: "a", waited: 2 }, b, 0.9, { a: 9, b: 0 })).toEqual([
-      { id: "a", waited: 2 },
-      b,
-    ]);
+  it("las partidas de hoy mandan sobre la espera", () => {
+    const longer = { id: "a", waited: 5 };
+    expect(loserOrder(longer, b, 0, { a: 9, b: 1 })).toEqual([b, longer]);
+  });
+  it("con las mismas partidas sale primero quien esperó más", () => {
+    const longer = { id: "b", waited: 2 };
+    expect(loserOrder(a, longer, 0, { a: 3, b: 3 })).toEqual([longer, a]);
   });
   it("si también han jugado lo mismo, decide la moneda", () => {
     expect(loserOrder(a, b, 0, { a: 2, b: 2 })).toEqual([a, b]);

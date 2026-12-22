@@ -281,9 +281,10 @@ export function liveError(state: LiveState, players: Player[]): string | null {
 }
 /**
  * Both losers leave together, so their order in the queue has to be decided.
- * Whoever had waited longer before stepping onto the court goes first; with the
- * same wait, whoever has played fewer matches today (migration 010); only when
- * that is equal too — every player's first round, for instance — a coin decides.
+ * Whoever has played fewer matches today goes first; with the same number,
+ * whoever had waited longer before stepping onto the court; only when that is
+ * equal too — every player's first round, for instance — a coin decides.
+ * Same rule as the server (migration 20261222120000).
  */
 export function loserOrder(
   a: Slot,
@@ -291,10 +292,10 @@ export function loserOrder(
   coin: number,
   played: Record<string, number> = {},
 ): [Slot, Slot] {
-  if (a.waited !== b.waited) return a.waited > b.waited ? [a, b] : [b, a];
   const pa = played[a.id] ?? 0,
     pb = played[b.id] ?? 0;
   if (pa !== pb) return pa < pb ? [a, b] : [b, a];
+  if (a.waited !== b.waited) return a.waited > b.waited ? [a, b] : [b, a];
   return coin < 0.5 ? [a, b] : [b, a];
 }
 /** Goals to win in this session: the one chosen on the tablet, else the season's. */
