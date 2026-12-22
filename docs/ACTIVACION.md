@@ -1,5 +1,11 @@
 # FutABLE · Activación de la liga real
 
+## 22 de diciembre de 2026 · Orden entre los dos que pierden
+
+Migración `20261222120000_losers_fewer_matches_first.sql` (**aplicada el 22/12/2026** en `foogrwxbycncnifbwlpe`, desde el SQL Editor con la sesión de Pol, con el archivo exacto del commit `8ae6197`). De los dos que pierden va antes en la cola quien ha jugado menos partidas en la sesión; si empatan, quien esperó más antes de entrar; si no, sorteo. Antes mandaba la espera.
+
+Cambia solo esa condición en `_live_before_afterwork`. Huella antes: `aa0d00c7621b2525612f9a136e0cd784`; después: `08d6e3053897c2dbcd57b3ba27ca2e21`, ambas iguales a las de la cadena de migraciones en PGlite. La función interna sigue sin permisos para clientes, y la sesión abierta y las 727 partidas válidas no cambiaron. Vuelta atrás: intercambiar `old_rule` y `new_rule` en el mismo bloque.
+
 ## 17 de diciembre de 2026 · Partidas incrementales y coins sin fotos
 
 Medición en producción tras el snapshot ligero: el tráfico seguía en ~450 MB por día laborable (~10 GB/mes, el doble de la cuota del plan gratuito). En la hora de comida hubo 255 llamadas a `league_snapshot_lite` (0,75 MB, de los que 0,73 MB son `matches`) y 516 a `coins_snapshot` (0,17 MB, de los que 0,16 MB son fotos en `standings[].avatar_url`).
