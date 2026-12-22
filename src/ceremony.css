@@ -1,0 +1,645 @@
+/* Ceremonia de cierre: amplía la intro (premiere.css) con premios y tablas. */
+.season-ceremony .premiere-overline {
+  font-size: 11px;
+}
+.modal .season-ceremony p {
+  font-size: 16px;
+}
+.season-ceremony .premiere-stat-strip span,
+.season-ceremony .premiere-personal-stats span {
+  font-size: 10px;
+}
+.season-ceremony .premiere-skip,
+.season-ceremony .premiere-scene-index > b {
+  font-size: 13px;
+}
+.season-ceremony .premiere-plinth > small,
+.season-ceremony .premiere-saved,
+.season-ceremony .premiere-personal-awards > span {
+  font-size: 12px;
+}
+.season-ceremony .premiere-stat-strip b,
+.season-ceremony .premiere-personal-stats b,
+.season-ceremony .ceremony-plate b,
+.season-ceremony .ceremony-table strong {
+  font-variant-numeric: tabular-nums;
+}
+.premiere-season-tag[data-preview="true"] {
+  color: #21193c;
+  background: #f1d98a;
+  border-color: #f1d98a;
+}
+.modal .ceremony-opening h2 {
+  letter-spacing: -0.04em;
+}
+
+.ceremony-highlights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 34px;
+  background: #ffffff1c;
+  border-block: 1px solid #ffffff1c;
+}
+.ceremony-highlights article {
+  background: #1b1733;
+  padding: 26px 24px;
+  min-width: 0;
+}
+.ceremony-highlights article > * {
+  display: block;
+  animation: cinema-rise-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) var(--entry) both;
+}
+.ceremony-highlights small {
+  font: 10px var(--font-mono);
+  letter-spacing: 1.2px;
+  color: #b0ca62;
+}
+.ceremony-highlights strong {
+  font-size: clamp(20px, 2.3vw, 28px);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 12px 0 8px;
+  color: #fcfaed;
+  overflow-wrap: anywhere;
+}
+.ceremony-highlights span {
+  font-size: 14px;
+  color: #bac9c7;
+}
+
+.ceremony-award {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: 40px;
+}
+.modal .ceremony-award h2 {
+  font-size: clamp(40px, 5.6vw, 80px);
+  margin: 18px 0 14px;
+  letter-spacing: -0.04em;
+}
+.ceremony-trophy {
+  margin-top: 26px;
+  color: #f1d98a;
+}
+.ceremony-trophy svg.trophy-figure {
+  width: 84px;
+  height: 84px;
+  margin: 0;
+  filter: drop-shadow(0 0 28px #f1d98a55);
+  animation: ceremony-trophy-in 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.ceremony-reveal {
+  text-align: center;
+  min-width: 0;
+}
+.ceremony-winners {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 340px;
+  isolation: isolate;
+}
+.ceremony-winners > div {
+  height: 100%;
+  width: 190px;
+  animation: ceremony-winner-in 1s cubic-bezier(0.16, 1, 0.3, 1) 1.7s both;
+}
+.ceremony-winners[data-count="2"] > div {
+  width: 170px;
+}
+.ceremony-spot {
+  position: absolute;
+  inset: -90px 8% -14px;
+  z-index: -1;
+  background: linear-gradient(180deg, #f1d98a30, #f1d98a0a 75%, transparent);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  animation: ceremony-spot-on 0.5s 1.3s both;
+}
+.ceremony-plate {
+  position: relative;
+  z-index: 2;
+  margin: -6px auto 0;
+  max-width: 440px;
+  padding: 18px 20px;
+  background: #f8f6ee;
+  color: #21193c;
+  border-radius: 14px;
+  animation: ceremony-plate-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 2.2s both;
+}
+.ceremony-plate > strong {
+  display: block;
+  font-size: clamp(22px, 2.6vw, 32px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.ceremony-plate > div {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  text-align: left;
+}
+.ceremony-plate b {
+  font: 600 34px var(--font-mono);
+  letter-spacing: -2px;
+  color: #127b76;
+  white-space: nowrap;
+}
+.ceremony-plate span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.ceremony-plate small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #5a5570;
+  margin-top: 3px;
+}
+
+.ceremony-podium .premiere-plinth > em {
+  display: block;
+  font: 600 20px var(--font-mono);
+  font-style: normal;
+  letter-spacing: -1px;
+  color: #eee4b3;
+  margin-top: 10px;
+}
+.ceremony-podium .premiere-plinth > em > i {
+  font: 10px var(--font-mono);
+  letter-spacing: 0.5px;
+  color: #b9c9c7;
+}
+.ceremony-confetti {
+  position: absolute;
+  inset: -40px 0 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+.ceremony-confetti i {
+  position: absolute;
+  top: -16px;
+  left: var(--x);
+  width: 8px;
+  height: 14px;
+  background: var(--c);
+  opacity: 0;
+  transform: rotate(var(--r));
+  animation: ceremony-fall var(--t) linear var(--d) 2 both;
+}
+
+.ceremony-table {
+  list-style: none;
+  margin: 26px auto 0;
+  padding: 0;
+  max-width: 860px;
+  columns: 2;
+  column-gap: 40px;
+}
+.ceremony-table li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  break-inside: avoid;
+  border-bottom: 1px solid #ffffff18;
+  animation: cinema-mmr-enter 0.7s cubic-bezier(0.16, 1, 0.3, 1) var(--entry)
+    both;
+}
+.ceremony-table li[data-me="true"] {
+  background: #b0ca6220;
+  border-radius: 8px;
+}
+.ceremony-table li > span:first-child {
+  width: 24px;
+  font: 14px var(--font-mono);
+  color: #b0ca62;
+}
+.ceremony-table b {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ceremony-table small {
+  font: 11px var(--font-mono);
+  color: #a9b8b6;
+}
+.ceremony-table strong {
+  font: 600 18px var(--font-mono);
+  color: #eee4b3;
+}
+.ceremony-personal-stats {
+  flex-wrap: wrap;
+}
+.modal .season-ceremony .premiere-personal-copy > p {
+  font-size: 15px;
+}
+.ceremony-recap {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 28px;
+  margin: 26px 0;
+  text-align: left;
+}
+.ceremony-recap article {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid #ffffff18;
+}
+.ceremony-recap svg.trophy-figure {
+  grid-row: 1 / 3;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+}
+.ceremony-recap small {
+  font-size: 12px;
+  color: #b1c5bd;
+}
+.ceremony-recap b {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+@keyframes ceremony-trophy-in {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) rotate(-12deg) scale(0.7);
+  }
+}
+@keyframes ceremony-winner-in {
+  from {
+    opacity: 0;
+    transform: translateY(50px) scale(0.94);
+  }
+}
+@keyframes ceremony-spot-on {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.2;
+  }
+}
+@keyframes ceremony-plate-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+@keyframes ceremony-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(0) rotate(var(--r));
+  }
+  8% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(760px) rotate(calc(var(--r) + 540deg));
+  }
+}
+@media (max-height: 760px) and (min-width: 761px) {
+  .ceremony-winners {
+    height: 260px;
+  }
+  .ceremony-winners > div {
+    width: 150px;
+  }
+  .ceremony-highlights article {
+    padding: 18px 20px;
+  }
+  .ceremony-table li {
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 760px) {
+  .season-ceremony .premiere-overline {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+  .modal .season-ceremony p,
+  .modal .season-ceremony .premiere-personal-copy > p,
+  .modal .season-ceremony .premiere-finale > p {
+    font-size: 14px;
+  }
+  .season-ceremony .premiere-stat-strip {
+    flex-wrap: wrap;
+    row-gap: 22px;
+  }
+  .season-ceremony .premiere-stat-strip > div {
+    flex: 0 0 50%;
+    padding: 0;
+    border: 0;
+  }
+  .season-ceremony .premiere-plinth > small {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  .season-ceremony .premiere-plinth > b {
+    font-size: 14px;
+  }
+  .ceremony-podium .premiere-plinth > em {
+    font-size: 17px;
+  }
+  .ceremony-podium .premiere-plinth > em > i {
+    display: block;
+    font-size: 9px;
+  }
+  .ceremony-highlights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 18px;
+  }
+  .ceremony-highlights article {
+    padding: 15px 12px;
+  }
+  .ceremony-highlights strong {
+    font-size: 18px;
+    margin: 7px 0 5px;
+  }
+  .ceremony-highlights span {
+    font-size: 13px;
+  }
+  .ceremony-award {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    text-align: center;
+  }
+  .modal .ceremony-award h2 {
+    font-size: 40px;
+    margin: 6px 0 4px;
+  }
+  .ceremony-trophy {
+    margin-top: 6px;
+  }
+  .ceremony-trophy svg.trophy-figure {
+    width: 46px;
+    height: 46px;
+  }
+  .ceremony-winners {
+    height: 230px;
+    margin-top: 8px;
+  }
+  .ceremony-winners > div,
+  .ceremony-winners[data-count="2"] > div {
+    width: 128px;
+  }
+  .ceremony-spot {
+    inset: -30px 4% -10px;
+  }
+  .ceremony-plate {
+    padding: 14px;
+  }
+  .ceremony-table {
+    columns: 1;
+    margin-top: 14px;
+  }
+  .ceremony-table li {
+    padding: 5px 6px;
+  }
+  .ceremony-recap {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+    margin: 16px 0;
+  }
+  .ceremony-recap article {
+    grid-template-columns: 22px minmax(0, 1fr);
+    column-gap: 8px;
+    padding: 7px 0;
+  }
+  .ceremony-recap svg.trophy-figure {
+    width: 20px;
+    height: 20px;
+  }
+  .ceremony-recap small {
+    font-size: 11px;
+  }
+  .ceremony-recap b {
+    font-size: 13px;
+  }
+  .season-ceremony .premiere-enter,
+  .season-ceremony .premiere-shop-link {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ceremony-confetti {
+    display: none;
+  }
+}
+.season-ceremony[data-playing="false"] .ceremony-confetti {
+  display: none;
+}
+.season-ceremony .trophy-figure.silhouette {
+  fill: #f1d98a24;
+  stroke: #f1d98a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.season-ceremony .trophy-figure {
+  color: #f1d98a;
+}
+.season-ceremony .trophy-figure.silver {
+  color: #d5dde2;
+}
+.season-ceremony .trophy-figure.bronze {
+  color: #d99a6c;
+}
+
+/* Inicio: tarjeta entre temporadas. */
+.season-closed-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 22px 24px;
+  margin-bottom: 20px;
+  text-align: left;
+  border-radius: 18px;
+  color: #f8f6ee;
+  background: linear-gradient(120deg, #21193c, #17413f);
+}
+.season-closed-card > svg:first-child {
+  color: #f1d98a;
+  flex-shrink: 0;
+}
+.season-closed-card > span {
+  flex: 1;
+  min-width: 0;
+}
+.season-closed-card small,
+.season-closed-card strong,
+.season-closed-card em {
+  display: block;
+  font-style: normal;
+}
+.season-closed-card small {
+  font-size: 13px;
+  color: #b0ca62;
+}
+.season-closed-card strong {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 3px 0;
+}
+.season-closed-card em {
+  font-size: 14px;
+  color: #cbd6d4;
+}
+
+/* Administración: cierre guiado. */
+.season-closing h3 {
+  font-size: 15px;
+  margin: 18px 0 8px;
+}
+.season-closing ul,
+.season-closing-steps {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.season-closing-checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 7px 0;
+  font-size: 14px;
+}
+.season-closing-checks li > span {
+  flex: 1;
+}
+.season-closing-checks svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #127b76;
+}
+.season-closing-checks li[data-ok="false"] svg {
+  color: #a86508;
+}
+.season-closing .season-closing-awards {
+  margin: 0 0 18px;
+}
+.season-closing-awards li {
+  border-top: 1px solid #21193c17;
+}
+.season-closing-awards label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.season-closing-awards label > span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  flex: 1;
+  column-gap: 12px;
+  align-items: baseline;
+}
+.season-closing-awards small {
+  grid-column: 1 / 3;
+  font-size: 12px;
+  color: #5f5a74;
+}
+.season-closing-awards strong {
+  font-size: 15px;
+}
+.season-closing-awards em {
+  font-size: 13px;
+  font-style: normal;
+  color: #5f5a74;
+}
+.season-closing-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  color: #7a7590;
+}
+.season-closing-steps li[data-state="now"] {
+  color: #21193c;
+  font-weight: 800;
+}
+.season-closing-steps li[data-state="done"] {
+  color: #127b76;
+}
+.season-closing-steps i {
+  width: 16px;
+  font-style: normal;
+  text-align: center;
+}
+
+.season-closing > h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.season-closing > h2 > svg {
+  flex-shrink: 0;
+}
+.season-ceremony .ceremony-table .avatar {
+  color: #21193c;
+  background: #d8e3df;
+  opacity: 1;
+}
+@media (max-width: 760px) {
+  .season-ceremony .premiere-season-tag[data-preview="true"] {
+    display: inline-block;
+    font-size: 9px;
+    padding: 5px 7px;
+    letter-spacing: 0;
+  }
+  .season-ceremony .ceremony-trophy {
+    display: flex;
+    justify-content: center;
+  }
+  .season-ceremony .ceremony-personal-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 10px;
+  }
+  .modal .season-ceremony .premiere-personal-copy h2 {
+    font-size: 32px;
+    margin-block: 8px 14px;
+  }
+  .season-ceremony .premiere-personal-awards {
+    margin-top: 12px;
+    gap: 5px;
+  }
+  .season-ceremony .premiere-personal-awards > span {
+    font-size: 11px;
+    padding: 5px 7px;
+  }
+  .season-closing-awards label > span {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .season-closing-awards small {
+    grid-column: 1;
+  }
+}
+
+.season-closing {
+  margin-bottom: 20px;
+}

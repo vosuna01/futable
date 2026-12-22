@@ -39,17 +39,24 @@ export function competitionAwards(
         eligible(r.player.id) &&
         (!defensive ? r.goals > 0 : true),
     );
+    // Bota: goles por partido jugado. Guante: goles encajados equivalentes a
+    // partidas de 3. Se comparan fracciones exactas, sin redondear.
+    const per = (r: (typeof rates)[number]) => (defensive ? r.total : r.games);
     rates.sort(
-      (a, b) => (defensive ? 1 : -1) * (a.goals * b.total - b.goals * a.total),
+      (a, b) =>
+        (defensive ? 1 : -1) * (a.goals * per(b) - b.goals * per(a)) ||
+        a.player.name.localeCompare(b.player.name, "es"),
     );
     const best = rates[0];
     if (best)
       awards.push({
         title: defensive ? "Guante de Oro" : "Bota de Oro",
         players: rates
-          .filter((r) => r.goals * best.total === best.goals * r.total)
+          .filter((r) => r.goals * per(best) === best.goals * per(r))
           .map((r) => r.player.id),
-        detail: `${best.rate!.toLocaleString("es-ES", { maximumFractionDigits: 2 })} goles equivalentes a 3`,
+        detail: defensive
+          ? `${best.rate!.toLocaleString("es-ES", { maximumFractionDigits: 2 })} goles encajados por partida a 3`
+          : `${(best.goals / best.games).toLocaleString("es-ES", { maximumFractionDigits: 2 })} goles por partido`,
       });
   }
   for (const post of ["defender", "forward"] as const) {

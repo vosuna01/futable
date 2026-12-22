@@ -1,23 +1,26 @@
-/** Seasons end at the end of their final calendar day in Europe/Madrid. */
+/** Hora de Madrid a la que se cierra la temporada en su último día. */
+export const SEASON_CLOSING_HOUR = 15;
+/** La temporada termina su último día a las 15:00, hora de Madrid. */
 export function seasonDeadline(date: string): number {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NaN;
-  const midnight = new Date(`${date}T00:00:00Z`);
+  const hour = String(SEASON_CLOSING_HOUR).padStart(2, "0");
+  const wall = new Date(`${date}T${hour}:00:00Z`);
   if (
-    !Number.isFinite(midnight.getTime()) ||
-    midnight.toISOString().slice(0, 10) !== date
+    !Number.isFinite(wall.getTime()) ||
+    wall.toISOString().slice(0, 10) !== date
   )
     return NaN;
-  midnight.setUTCDate(midnight.getUTCDate() + 1);
-  // Madrid is one or two hours ahead of UTC; read the offset at midnight,
-  // before the 02:00/03:00 daylight-saving transition, rather than on the PC.
-  const offset = Number(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/Madrid",
-      hour: "2-digit",
-      hourCycle: "h23",
-    }).format(midnight),
-  );
-  return midnight.getTime() - offset * 3_600_000;
+  // Madrid va una o dos horas por delante de UTC: el desfase se lee ese día a
+  // esa hora (lejos del cambio de las 02:00/03:00), no del reloj del equipo.
+  const offset =
+    Number(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Madrid",
+        hour: "2-digit",
+        hourCycle: "h23",
+      }).format(wall),
+    ) - SEASON_CLOSING_HOUR;
+  return wall.getTime() - offset * 3_600_000;
 }
 export function countdownParts(deadline: number, now: number) {
   const total = Math.max(0, Math.ceil((deadline - now) / 1000));

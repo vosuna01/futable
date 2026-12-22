@@ -75,12 +75,16 @@ import "./live.css";
 import "./tablet.css";
 import {
   activeLeague,
+  latestClosedLeague,
   contextFirst,
   competitionMmr,
   ratingMatches,
 } from "./domain/competitions";
 import { CompetitionPanel } from "./components/CompetitionPanel";
 import { SeasonPremiere, premiereSeason } from "./components/SeasonPremiere";
+import { SeasonCeremony } from "./components/SeasonCeremony";
+import { SeasonClosedCard } from "./components/SeasonClosedCard";
+import { SeasonClosing, type Rehearsal } from "./components/SeasonClosing";
 import { YearRecapCard } from "./components/YearRecap";
 import { recapYearFor } from "./domain/year-recap";
 import { Shop } from "./components/Shop";
@@ -141,6 +145,8 @@ export default function App() {
     [recovery, setRecovery] = useState(passwordFlow),
     // Cada petición de «ver cierre e intro» desde el club sube este contador.
     [replay, setReplay] = useState(0),
+    // Ensayo de la ceremonia desde Administración, con premios provisionales.
+    [rehearsal, setRehearsal] = useState<Rehearsal | null>(null),
     // `/?tablet` opens the wall-tablet scoreboard of the live match.
     [tablet, setTablet] = useState(() =>
       new URLSearchParams(location.search).has("tablet"),
@@ -341,7 +347,13 @@ export default function App() {
     );
   const active = activeLeague(data),
     season =
-      data.seasons.find((s) => s.id === seasonId) || active || data.seasons[0];
+      data.seasons.find((s) => s.id === seasonId) ||
+      active ||
+      latestClosedLeague(data) ||
+      data.seasons[0];
+  const closedSeason = active ? undefined : latestClosedLeague(data);
+  const rehearsed =
+    rehearsal && data.seasons.find((s) => s.id === rehearsal.seasonId);
   const ownPlayer = demo
     ? data.players[0]
     : data.players.find((p) => p.account_id === league.session?.user.id);
@@ -675,9 +687,29 @@ export default function App() {
               data={data}
               user={liveUser}
               honours={coins.snapshot?.honours}
+              standings={
+                season?.id === premiereSeason(data, liveUser)?.id
+                  ? coins.snapshot?.standings
+                  : undefined
+              }
+              refreshHonours={coins.refresh}
               onShop={() => navigate("shop")}
+              onHonours={() => navigate("club")}
               replay={replay}
               onOpenChange={setPremiere}
+            />
+          )}
+          {rehearsal && rehearsed && (
+            <SeasonCeremony
+              data={data}
+              season={rehearsed}
+              awards={rehearsal.awards}
+              coins={rehearsal.coins}
+              me={ownPlayer}
+              preview
+              onClose={() => setRehearsal(null)}
+              onShop={() => navigate("shop")}
+              onHonours={() => navigate("club")}
             />
           )}
           <div
@@ -892,6 +924,20 @@ export default function App() {
                   </h1>
                 </div>
               </div>
+              {closedSeason && !demo && data.league.competitions_enabled && (
+                <SeasonClosedCard
+                  season={closedSeason}
+                  loading={!coins.snapshot}
+                  honours={coins.snapshot?.honours.find(
+                    (h) => h.season_id === closedSeason.id,
+                  )}
+                  onOpen={
+                    premiereSeason(data, liveUser)
+                      ? () => setReplay((n) => n + 1)
+                      : undefined
+                  }
+                />
+              )}
               {ownPlayer && recapYear && (
                 <YearRecapCard
                   data={data}
@@ -1230,6 +1276,22 @@ export default function App() {
               onNewMatch={newMatch}
               excluded={coins.snapshot?.excluded_players ?? []}
               onAllow={(id) => void coins.command("allow", { player_id: id })}
+              closing={
+                data.league.competitions_enabled || demo ? (
+                  <SeasonClosing
+                    data={data}
+                    demo={demo}
+                    online={online}
+                    liveSession={!!liveMatch.session}
+                    honours={coins.snapshot?.honours}
+                    onLive={() => navigate("live")}
+                    onRehearse={setRehearsal}
+                    onDone={async () => {
+                      await Promise.all([league.refresh(), coins.refresh()]);
+                    }}
+                  />
+                ) : undefined
+              }
             />
           )}
         </main>

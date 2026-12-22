@@ -686,10 +686,10 @@ export function CoinsClub({
                   : "Pendiente de publicar"}
               </h2>
               <p>
-                La Bota de Oro premia al máximo goleador según los goles con
-                autor registrado. El Guante de Oro premia la menor media de
-                goles encajados como defensa, con al menos {season.minimum}{" "}
-                partidos con marcador. Si hay empate, se comparte el trofeo.
+                {season.rating_epoch
+                  ? "La Bota de Oro es para quien tiene mejor media de goles por partido, y el Guante de Oro para quien encaja menos como defensa. Los dos piden 10 partidas válidas y 3 días jugados. En la Bota solo cuentan las partidas con todos los goles asignados."
+                  : `La Bota de Oro premia al máximo goleador según los goles con autor registrado. El Guante de Oro premia la menor media de goles encajados como defensa, con al menos ${season.minimum} partidos con marcador.`}{" "}
+                Si hay empate, se comparte el trofeo.
               </p>
               {suggestions.length ? (
                 <div className="coin-awards">

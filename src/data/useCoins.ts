@@ -35,7 +35,7 @@ import {
   type CoinsSnapshot,
   type CoinMarket,
 } from "../domain/coins";
-import { ratingMatches } from "../domain/competitions";
+import { latestClosedLeague, ratingMatches } from "../domain/competitions";
 import { withStandingAvatars } from "../domain/coins";
 import { liveForecast } from "../domain/mmr-odds";
 const empty = (): CoinsSnapshot => ({
@@ -64,6 +64,7 @@ export function useCoins(
   const season =
     data?.seasons.find((s) => s.id === seasonId) ??
     data?.seasons.find((s) => s.status === "active") ??
+    (data && latestClosedLeague(data)) ??
     data?.seasons[0];
   const scope = `${data?.league.id}:${season?.id}:${user}:${demo}`;
   const [snapshot, setSnapshot] = useState<CoinsSnapshot | null>(null),

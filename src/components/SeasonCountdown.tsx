@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { Flag } from "lucide-react";
-import { countdownParts, seasonDeadline } from "../domain/season-deadline";
+import {
+  countdownParts,
+  SEASON_CLOSING_HOUR,
+  seasonDeadline,
+} from "../domain/season-deadline";
 
 export function SeasonCountdown({ date }: { date: string }) {
   const [now, setNow] = useState(Date.now);
@@ -30,12 +34,12 @@ export function SeasonCountdown({ date }: { date: string }) {
         <div>
           <span>CIERRE DE TEMPORADA</span>
           <strong>{dateLabel}</strong>
-          <small>23:59 · hora de Madrid</small>
+          <small>{SEASON_CLOSING_HOUR}:00 · resumen y premios</small>
         </div>
       </div>
       {parts.finished ? (
         <p className="season-countdown-finished">
-          Plazo finalizado · Pendiente del cierre de temporada
+          Se acabó el juego · Preparando la ceremonia de premios
         </p>
       ) : (
         <div

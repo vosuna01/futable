@@ -4,6 +4,13 @@ import { recalculateMMR } from "./mmr";
 export const isCup = (s?: Season) => s?.competition_kind === "cup";
 export const activeLeague = (data: Snapshot) =>
   data.seasons.find((s) => s.status === "active" && !isCup(s));
+/** La última Liga cerrada: la que manda en la app hasta que empieza otra. */
+export const latestClosedLeague = (data: Snapshot) =>
+  data.seasons
+    .filter((s) => s.status === "closed" && !isCup(s))
+    .sort((a, b) =>
+      (b.ends_at ?? b.starts_at).localeCompare(a.ends_at ?? a.starts_at),
+    )[0];
 export function contextFirst(data: Snapshot | null, id: string) {
   if (!data) return null;
   const selected =

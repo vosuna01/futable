@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { RANK_GAMES } from "../domain/rankings";
 import {
   Ban,
@@ -27,6 +27,7 @@ export function Admin({
   onNewMatch,
   excluded = [],
   onAllow,
+  closing,
 }: {
   data: Snapshot;
   demo: boolean;
@@ -39,6 +40,8 @@ export function Admin({
   /** Jugadores con el autoveto de apuestas puesto. */
   excluded?: string[];
   onAllow?: (playerId: string) => void;
+  /** Cierre guiado de la Liga; sustituye al botón suelto de cerrar. */
+  closing?: ReactNode;
 }) {
   const [dialog, setDialog] = useState<
       "player" | "account" | "season" | "rules" | "close" | null
@@ -152,6 +155,7 @@ export function Admin({
           {notice}
         </p>
       )}
+      {closing}
       <div className="admin-grid">
         {onAllow && (
           <section className="panel admin-section">
@@ -291,15 +295,17 @@ export function Admin({
                   <button className="secondary" onClick={() => open("rules")}>
                     Configurar reglas
                   </button>
-                  <button
-                    className="secondary"
-                    disabled={liveSession || !online}
-                    onClick={() => open("close")}
-                  >
-                    Cerrar temporada
-                  </button>
+                  {!closing && (
+                    <button
+                      className="secondary"
+                      disabled={liveSession || !online}
+                      onClick={() => open("close")}
+                    >
+                      Cerrar temporada
+                    </button>
+                  )}
                 </div>
-                {liveSession && (
+                {liveSession && !closing && (
                   <p className="rule-note">
                     Cierra primero la sesión del día para terminar la temporada.
                     {onLive && (

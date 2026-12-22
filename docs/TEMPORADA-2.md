@@ -20,7 +20,7 @@ El vestuario dispone de probador fijo, vista ampliada, poses normal/gol/victoria
 
 Para que comprar no penalice el premio «Ludópata», su puntuación es saldo disponible más coins gastadas en accesorios. Las apuestas sí afectan a esa puntuación. El servidor comprueba precios, saldo, propiedad e identificadores de operación para evitar cobros duplicados.
 
-La Liga entrega podio por MMR, premios de posición y pareja, Bota de Oro, Guante de Oro y Ludópata. Bota/Guante se normalizan a partidos equivalentes de 3 goles (3 × goles / suma de objetivos), con 10 partidas válidas y 3 días. Bota necesita autoría completa de goles; Guante solo cuenta exposición como defensa con marcador conocido. La Copa publica sus campeones de final y Ludópata de Copa.
+La Liga entrega podio por MMR, premios de posición y pareja, Bota de Oro, Guante de Oro y Ludópata. La Bota premia la mejor media de goles por partido jugado (decisión del 22/12/2026; antes se normalizaba a 3 goles). El Guante se normaliza a partidos equivalentes de 3 goles (3 × goles encajados / suma de objetivos). Ambos piden 10 partidas válidas y 3 días. Bota necesita autoría completa de goles; Guante solo cuenta exposición como defensa con marcador conocido. La Copa publica sus campeones de final y Ludópata de Copa.
 
 ## Estreno y personajes
 
@@ -31,6 +31,12 @@ La versión 2 de la intro usa seis escenas a pantalla completa: balance de la li
 Los 12 personajes existentes mantienen las piernas juntas, expresiones faciales y movimiento corporal. Las celebraciones distinguen goles totales del goleador y rachas consecutivas, y desaparecen al deshacer. Los accesorios aparecen en ficha, intro y celebraciones.
 
 Las imágenes derivadas de las fotos **no están en el repositorio público**. Se cargan desde `character_assets`, con lectura únicamente para miembros autenticados de la liga, sin permisos de escritura del cliente. Si faltan o no hay conexión se usa el avatar existente.
+
+## Cierre de temporada
+
+**Administración → Cierre de temporada** reúne las comprobaciones, los premios a día de hoy, un ensayo de la ceremonia y un único botón. El botón cierra la Liga (`admin_command` / `season.close`), relee los resultados congelados, calcula los premios con `awardSuggestions` y los publica (`coins_command` / `publish`). Se puede repetir si falla a medias. Exige la sesión en directo y las Copas cerradas. No hay cierre automático: lo pulsa un administrador, previsto a las 15:00 (`SEASON_CLOSING_HOUR`).
+
+La ceremonia (`SeasonCeremony`) se abre una vez a cada jugador **solo cuando los premios están publicados**, haya o no una temporada nueva. Los premios especiales de la tienda se activan al crear la temporada siguiente, porque el servidor los asocia a la Liga anterior a la activa.
 
 ## Instalación y validación
 

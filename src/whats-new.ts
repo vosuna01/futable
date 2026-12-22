@@ -4,9 +4,19 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-22-orden-perdedores",
+  id: "2026-12-23-cierre-temporada",
   title: "Novedades de FutABLE",
   items: [
+    {
+      icon: "🏆",
+      title: "Hoy a las 15:00, cierre de temporada",
+      text: "La app abrirá la ceremonia: la temporada en cifras, los premios uno a uno, el podio y tu resumen. Luego la tendrás en Club → Temporadas.",
+    },
+    {
+      icon: "👟",
+      title: "La Bota de Oro, por goles por partido",
+      text: "Gana la mejor media, con 10 partidas y 3 días como mínimo. Solo cuentan las partidas con todos los goles asignados: apuntadlos.",
+    },
     {
       icon: "🔄",
       title: "Quien ha jugado menos, vuelve antes",

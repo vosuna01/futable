@@ -660,24 +660,16 @@ test("first opening shows recap, explains reset and remembers dismissal", async 
   const state = await setup(page);
   await page.goto("/");
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("La pista");
+  await expect(dialog).toContainText("Se acabó");
   await dialog.getByRole("button", { name: "Pausar", exact: true }).click();
-  await dialog.getByLabel("Escena siguiente").click();
+  await dialog.getByRole("button", { name: /El podio$/ }).click();
   await expect(dialog).toContainText("Campeón de liga");
-  await dialog.getByLabel("Escena siguiente").click();
-  await expect(dialog).toContainText(state.data.players[0].name);
-  await dialog.getByLabel("Escena siguiente").click();
-  await expect(dialog).toContainText("de 1000.");
-  await dialog.getByLabel("Escena siguiente").click();
-  await expect(
-    dialog.getByRole("button", {
-      name: `Ver personaje de ${state.data.players[0].name}`,
-    }),
-  ).toBeVisible();
-  await dialog.getByLabel("Escena siguiente").click();
-  await dialog
-    .getByRole("button", { name: "Entrar en la nueva temporada" })
-    .click();
+  await dialog.getByRole("button", { name: /Tu temporada$/ }).click();
+  await expect(dialog).toContainText(state.data.players[0].name.split(" ")[0]);
+  await dialog.getByRole("button", { name: /Hasta la próxima$/ }).click();
+  // Con otra temporada en marcha, la ceremonia termina invitando a jugarla.
+  await expect(dialog).toContainText("partimos de 1000 de MMR");
+  await dialog.getByRole("button", { name: "Saltar", exact: true }).click();
   await expect(dialog).not.toBeVisible();
   expect(state.seen()).toBe(true);
   await page.reload();
@@ -710,7 +702,7 @@ test("Novedades wait for the premiere and stay open once the T2 data loads", asy
   });
   await page.goto("/");
   const premiere = page.getByRole("dialog", {
-    name: "Nueva temporada · FutABLE",
+    name: "Cierre de temporada · FutABLE",
   });
   await premiere.getByRole("button", { name: "Saltar", exact: true }).click();
   await expect(premiere).toBeHidden();
@@ -787,33 +779,28 @@ test("wardrobe filters, collection and slots keep a coherent preview", async ({
   ).toHaveCount(0);
 });
 
-test("reduced motion keeps every scene visible and allows choosing a player", async ({
-  page,
-}) => {
-  const state = await setup(page);
+test("reduced motion keeps every closing scene visible", async ({ page }) => {
+  await setup(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog", {
+    name: "Cierre de temporada · FutABLE",
+  });
   await expect(
     dialog.getByRole("button", { name: "Animar", exact: true }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "Ir a escena 2: El podio" }).click();
-  await expect(dialog.locator(".premiere-scene")).toHaveCSS("opacity", "1");
+  const scenes = dialog.getByRole("button", { name: /^Ir a escena/ });
+  const count = await scenes.count();
+  expect(count).toBeGreaterThan(4);
+  for (let i = 0; i < count; i++) {
+    await scenes.nth(i).click();
+    await expect(dialog.locator(".premiere-scene")).toHaveCSS("opacity", "1");
+    expect(await dialog.evaluate((el) => el.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+  await dialog.getByRole("button", { name: /El podio$/ }).click();
   await expect(dialog.locator(".premiere-plinth")).toBeVisible();
-  await dialog
-    .getByRole("button", { name: "Ir a escena 5: El equipo" })
-    .click();
-  await dialog
-    .getByRole("button", {
-      name: `Ver personaje de ${state.data.players[1].name}`,
-    })
-    .click();
-  await expect(dialog.locator(".premiere-cast-name")).toContainText(
-    state.data.players[1].name,
-  );
-  expect(await dialog.evaluate((el) => el.scrollWidth <= innerWidth)).toBe(
-    true,
-  );
   await dialog.getByRole("button", { name: "Saltar", exact: true }).click();
   await expect(dialog).not.toBeVisible();
 });
