@@ -1003,7 +1003,7 @@ test("purchases and equips a goal celebration while VIP rewards cannot be bought
 });
 
 for (const flat of [false, true])
-  test(`weekly Saque outfit purchases, saves and reloads in ${flat ? "SVG" : "3D"}`, async ({
+  test(`weekly Noche de partido outfit purchases, saves and reloads in ${flat ? "SVG" : "3D"}`, async ({
     page,
   }) => {
     test.setTimeout(75000);
@@ -1039,12 +1039,12 @@ for (const flat of [false, true])
     };
     await shop();
     await expect(
-      page.getByRole("heading", { name: "Saque de honor" }),
+      page.getByRole("heading", { name: "Noche de partido" }),
     ).toBeVisible();
     for (const [name, cost] of [
-      ["Camiseta Rayo", 80],
-      ["Grip de pista", 65],
-      ["Base Saque", 95],
+      ["Camiseta Faro", 85],
+      ["Shorts de Banda", 60],
+      ["Base Noche", 115],
     ] as const) {
       const card = page.locator(".shop-item").filter({ hasText: name });
       await card.getByRole("button", { name: "Probar", exact: true }).click();
@@ -1057,14 +1057,14 @@ for (const flat of [false, true])
         .click();
       await expect(card).toContainText("En tu inventario");
     }
-    expect(state.balance()).toBe(60);
+    expect(state.balance()).toBe(40);
     await page
       .getByRole("button", { name: "Guardar conjunto", exact: true })
       .click();
     await expect(page.getByRole("status")).toContainText("Conjunto guardado");
     await page.reload();
     await shop();
-    for (const name of ["Camiseta Rayo", "Grip de pista", "Base Saque"])
+    for (const name of ["Camiseta Faro", "Shorts de Banda", "Base Noche"])
       await expect(
         page.getByRole("button", { name: `Quitar ${name}`, exact: true }),
       ).toBeVisible();

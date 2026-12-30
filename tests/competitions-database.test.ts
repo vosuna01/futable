@@ -634,9 +634,9 @@ describe.sequential("League and Cup production migration", () => {
         [season, p(5)],
       );
       const pieces = [
-        ["shirt-rayo", 80],
-        ["boots-grip", 65],
-        ["base-saque", 95],
+        ["shirt-faro", 85],
+        ["shorts-banda", 60],
+        ["base-noche", 115],
       ] as const;
       const buy = (
         item_id: string,
@@ -667,7 +667,7 @@ describe.sequential("League and Cup production migration", () => {
       for (const [item, cost] of pieces)
         await rejected(() => buy(item, cost, [item]), /precio/);
       await db.exec(
-        "update public.cosmetic_catalog set enabled=true where collection_key='2026-12-09-saque';set role authenticated",
+        "update public.cosmetic_catalog set enabled=true where collection_key='2026-12-30-noche';set role authenticated",
       );
       for (const [item, cost] of pieces) {
         await rejected(() => buy(item, cost, []), /Actualiza/);
@@ -705,7 +705,7 @@ describe.sequential("League and Cup production migration", () => {
           season,
         ])
       ).rows[0].v;
-      expect(Number(coins.wallet.balance)).toBe(160);
+      expect(Number(coins.wallet.balance)).toBe(140);
       expect(
         Number(coins.standings.find((w: any) => w.player_id === p(5)).score),
       ).toBe(400);
@@ -715,7 +715,7 @@ describe.sequential("League and Cup production migration", () => {
       expect(leagueSnap.loadouts[p(5)]).toEqual(items);
       expect(leagueSnap.appearances[p(5)]).toEqual(appearance);
       await db.exec(
-        "reset role;update public.cosmetic_catalog set enabled=false where collection_key='2026-12-09-saque';set role authenticated",
+        "reset role;update public.cosmetic_catalog set enabled=false where collection_key='2026-12-30-noche';set role authenticated",
       );
       const retired = (
         await db.query<any>("select public.shop_snapshot($1) v", [league])

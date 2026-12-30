@@ -10,13 +10,37 @@ export type CosmeticSlot =
   | "hands"
   | "celebration";
 export const WEEKLY_COLLECTION = {
-  key: "2026-12-09-saque",
-  title: "Saque de honor",
-  date: "2026-12-16",
-  items: ["shirt-rayo", "boots-grip", "base-saque"],
+  key: "2026-12-30-noche",
+  title: "Noche de partido",
+  date: "2026-12-30",
+  items: ["shirt-faro", "shorts-banda", "base-noche"],
 } as const;
 export const COSMETICS = [
   ...MODULAR_COSMETICS,
+  {
+    id: "shirt-faro",
+    name: "Camiseta Faro",
+    slot: "shirt",
+    cost: 85,
+    description:
+      "Panel central teal y dos ribetes lima, moldeados sobre tu camiseta.",
+  },
+  {
+    id: "shorts-banda",
+    name: "Shorts de Banda",
+    slot: "shorts",
+    cost: 60,
+    description:
+      "Paneles laterales de pista con remate lima sobre las piernas juntas.",
+  },
+  {
+    id: "base-noche",
+    name: "Base Noche",
+    slot: "base",
+    cost: 115,
+    description:
+      "Plataforma octogonal en ciruela y teal con marcas de pista grabadas.",
+  },
   {
     id: "shirt-rayo",
     name: "Camiseta Rayo",

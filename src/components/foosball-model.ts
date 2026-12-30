@@ -78,11 +78,13 @@ export async function foosballModel(
   const torso = mesh(figure, torsoGeometry, kit);
   const design = has("shirt-rayo")
     ? 3
-    : has("shirt-heritage")
-      ? 2
-      : has("shirt-striker")
-        ? 1
-        : 0;
+    : has("shirt-faro")
+      ? 4
+      : has("shirt-heritage")
+        ? 2
+        : has("shirt-striker")
+          ? 1
+          : 0;
   if (design) {
     kit.customProgramCacheKey = () => `foosball-kit-${design}`;
     kit.onBeforeCompile = (shader) => {
@@ -97,7 +99,7 @@ export async function foosballModel(
         shader.fragmentShader.replace(
           "#include <color_fragment>",
           `#include <color_fragment>
- ${design === 3 ? "float diagonal=vBody.y-vBody.x*.45;if(diagonal>1.36&&diagonal<1.64)diffuseColor.rgb=vec3(.014,.009,.047);if((diagonal>1.345&&diagonal<1.365)||(diagonal>1.635&&diagonal<1.655))diffuseColor.rgb=vec3(.434,.591,.122);" : design === 2 ? "if(mod(vBody.x+.5,.20)<.075)diffuseColor.rgb=vec3(.022,.014,.055);" : "float band=vBody.y-vBody.x*.14;if((band>1.38&&band<1.42)||(band>1.49&&band<1.52))diffuseColor.rgb=vec3(.92,.92,.86);"}`,
+ ${design === 4 ? "float ax=abs(vBody.x);if(vBody.y>1.28&&vBody.y<1.82&&ax<.075)diffuseColor.rgb=vec3(.035,.31,.29);if(vBody.y>1.28&&vBody.y<1.82&&ax>.095&&ax<.115)diffuseColor.rgb=vec3(.69,.79,.38);" : design === 3 ? "float diagonal=vBody.y-vBody.x*.45;if(diagonal>1.36&&diagonal<1.64)diffuseColor.rgb=vec3(.014,.009,.047);if((diagonal>1.345&&diagonal<1.365)||(diagonal>1.635&&diagonal<1.655))diffuseColor.rgb=vec3(.434,.591,.122);" : design === 2 ? "if(mod(vBody.x+.5,.20)<.075)diffuseColor.rgb=vec3(.022,.014,.055);" : "float band=vBody.y-vBody.x*.14;if((band>1.38&&band<1.42)||(band>1.49&&band<1.52))diffuseColor.rgb=vec3(.92,.92,.86);"}`,
         );
     };
   }
@@ -182,6 +184,37 @@ export async function foosballModel(
         0.98,
         0.17,
       );
+  if (has("shorts-banda")) {
+    const side = material("#127b76", 0, 0.62),
+      piping = material("#b0ca62", 0, 0.6);
+    for (const sign of [-1, 1]) {
+      mesh(
+        figure,
+        new RoundedBoxGeometry(0.055, 0.205, 0.018, 3, 0.009),
+        side,
+        sign * 0.275,
+        0.965,
+        0.144,
+      );
+      const slash = mesh(
+        figure,
+        new T.BoxGeometry(0.048, 0.014, 0.008),
+        piping,
+        sign * 0.25,
+        0.985,
+        0.158,
+      );
+      slash.rotation.z = sign * -0.22;
+      mesh(
+        figure,
+        new T.BoxGeometry(0.043, 0.014, 0.008),
+        piping,
+        sign * 0.25,
+        0.935,
+        0.158,
+      ).rotation.z = sign * -0.22;
+    }
+  }
   mould(
     [
       [0.246, 0.58],
@@ -529,6 +562,42 @@ export async function foosballModel(
           0.026,
           z,
         );
+  } else if (has("base-noche")) {
+    mesh(
+      root,
+      new T.CylinderGeometry(0.7, 0.76, 0.085, 8),
+      navy,
+      0,
+      -0.02,
+      0,
+    ).rotation.y = Math.PI / 8;
+    mesh(
+      root,
+      new T.CylinderGeometry(0.655, 0.69, 0.025, 8),
+      material("#127b76", 0.08, 0.48),
+      0,
+      0.032,
+      0,
+    ).rotation.y = Math.PI / 8;
+    for (const radius of [0.52, 0.34]) {
+      const track = mesh(
+        root,
+        new T.TorusGeometry(radius, 0.008, 8, 64),
+        material(radius > 0.4 ? "#b0ca62" : "#eaf4d3", 0.12, 0.48),
+        0,
+        0.049,
+        0,
+      );
+      track.rotation.x = Math.PI / 2;
+    }
+    mesh(
+      root,
+      new T.BoxGeometry(0.012, 0.002, 0.9),
+      material("#eaf4d3", 0, 0.7),
+      0,
+      0.049,
+      0,
+    );
   } else {
     mesh(
       root,

@@ -4,23 +4,23 @@
  * reescribe los puntos (máximo 5-6, que se lean en menos de un minuto).
  */
 export const WHATS_NEW = {
-  id: "2026-12-23-cierre-temporada",
+  id: "2026-12-30-noche-de-partido",
   title: "Novedades de FutABLE",
   items: [
     {
-      icon: "🏆",
-      title: "Hoy a las 15:00, cierre de temporada",
-      text: "La app abrirá la ceremonia: la temporada en cifras, los premios uno a uno, el podio y tu resumen. Luego la tendrás en Club → Temporadas.",
+      icon: "✨",
+      title: "La tienda estrena Noche de partido",
+      text: "Ya puedes probar una equipación Faro, los Shorts de Banda y una Base Noche para tu muñeco.",
     },
     {
-      icon: "👟",
-      title: "La Bota de Oro, por goles por partido",
-      text: "Gana la mejor media, con 10 partidas y 3 días como mínimo. Solo cuentan las partidas con todos los goles asignados: apuntadlos.",
+      icon: "🎽",
+      title: "Tres piezas que combinan",
+      text: "El panel teal y lima de la camiseta, los laterales del pantalón y las marcas de pista de la base comparten la paleta ABLE.",
     },
     {
-      icon: "🔄",
-      title: "Quien ha jugado menos, vuelve antes",
-      text: "Al perder, de los dos que salís va antes en la cola quien lleva menos partidas hoy. Si empatáis, quien esperó más.",
+      icon: "🪙",
+      title: "Precios claros antes de comprar",
+      text: "Camiseta Faro: 85 coins. Shorts de Banda: 60. Base Noche: 115. Las piezas compradas se quedan en tu colección.",
     },
     {
       icon: "⚽",

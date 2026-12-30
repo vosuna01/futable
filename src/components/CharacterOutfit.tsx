@@ -72,6 +72,35 @@ export function AccessoryArt({
           ))}
         </g>
       )}
+      {items.includes("base-noche") && (
+        <g>
+          <path
+            d="M77 469L91 461H181L195 469L205 479L195 489H77L67 479Z"
+            fill="#21193c"
+            stroke="#b0ca62"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M83 470L94 464H178L189 470L196 479L189 485H83L76 479Z"
+            fill="#127b76"
+          />
+          <path
+            d="M89 479H183M136 467V485"
+            stroke="#eaf4d3"
+            strokeWidth="1.5"
+          />
+          <ellipse
+            cx="136"
+            cy="476"
+            rx="24"
+            ry="7"
+            fill="none"
+            stroke="#b0ca62"
+            strokeWidth="1.5"
+          />
+        </g>
+      )}
       {items.includes("visor-cordoba") && (
         <g>
           <path

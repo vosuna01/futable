@@ -184,6 +184,15 @@ export function FlatCharacter({
         d="M88 319Q80 273 68 235Q61 207 90 200L117 193H155L182 200Q211 207 204 235Q192 273 184 319Z"
         fill={a.shirt}
       />
+      {has("shirt-faro") && (
+        <g clipPath={`url(#${id}kit)`}>
+          <path d="M120 205H152L160 319H112Z" fill="#127b76" />
+          <path
+            d="M115 206L123 205L115 319H107ZM157 205L165 206L169 319H161Z"
+            fill="#b0ca62"
+          />
+        </g>
+      )}
       {has("shirt-heritage") && (
         <path
           d="M108 208V319M135 203V324M162 208V319"
@@ -236,6 +245,20 @@ export function FlatCharacter({
       </g>
       {has("shorts-pro") && (
         <path d="M96 328V368M176 328V368" stroke="#f4f1e8" strokeWidth="5" />
+      )}
+      {has("shorts-banda") && (
+        <g>
+          <path
+            d="M94 329L111 330L109 376H94ZM161 330L178 329V376H163Z"
+            fill="#127b76"
+          />
+          <path
+            d="M97 343L107 338M97 359L107 354M165 338L175 343M165 354L175 359"
+            stroke="#b0ca62"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+        </g>
       )}
       <g fill={a.skin}>
         <rect x="100" y="373" width="72" height="40" rx="9" />

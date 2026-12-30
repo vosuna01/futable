@@ -35,6 +35,7 @@ const slots = [
   { id: "celebration", label: "Celebraciones", Icon: Sparkles },
 ] as const;
 const frames: Record<string, string> = {
+  "base-noche": "64 453 144 47",
   "base-saque": "24 457 224 45",
   "visor-cordoba": "52 66 168 84",
   "orbit-cordoba": "0 205 272 180",
