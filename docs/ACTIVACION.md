@@ -1,5 +1,13 @@
 # FutABLE · Activación de la liga real
 
+## 30 de diciembre de 2026 · Tienda semanal Noche de partido
+
+Publicado en `main` con el commit `11c968e`. GitHub Pages terminó el flujo 67 correctamente; la URL pública respondió HTTP 200 y el JavaScript servido contiene `shirt-faro`, `shorts-banda`, `base-noche` y la selección «Noche de partido».
+
+Migración `20261230084450_weekly_shop_noche_de_partido.sql` aplicada en `foogrwxbycncnifbwlpe`, registrada como versión `20261230091050`. Añade las tres filas inicialmente desactivadas: Camiseta Faro (85), Shorts de Banda (60) y Base Noche (115). Tras comprobar el cliente desplegado, se desactivó `2026-12-09-saque` y se activó `2026-12-30-noche`. Verificado en producción: las tres nuevas están habilitadas y las tres anteriores retiradas. Solo cambia `enabled`; no toca inventario, saldo, historial ni la RPC de compras. La colección anterior sigue apareciendo en Mi colección si alguien ya la compró.
+
+Validación local antes de publicar: 335 pruebas, 122 flujos E2E, 16 de acceso, 4 de hosting/PWA, build de producción y build bajo `/futable/`. Los E2E de compra, guardado y recarga pasan en móvil y escritorio con personaje 3D y SVG.
+
 ## 22 de diciembre de 2026 · Orden entre los dos que pierden
 
 Migración `20261222120000_losers_fewer_matches_first.sql` (**aplicada el 22/12/2026** en `foogrwxbycncnifbwlpe`, desde el SQL Editor con la sesión de Pol, con el archivo exacto del commit `8ae6197`). De los dos que pierden va antes en la cola quien ha jugado menos partidas en la sesión; si empatan, quien esperó más antes de entrar; si no, sorteo. Antes mandaba la espera.

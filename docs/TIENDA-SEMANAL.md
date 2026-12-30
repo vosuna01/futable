@@ -18,7 +18,7 @@ El probador encuadra completos torso, pantalones y base. La cabeza genérica de 
 
 Revisión visual: doce retratos en reposo, gol, victoria, las tres celebraciones, movimiento reducido y SVG; cinco peinados genéricos con y sin gorra o corona. Compra, confirmación de precio, equipación y recarga en móvil/escritorio, con y sin WebGL. Las capturas y las imágenes personales permanecen fuera del repositorio público. Cabeza y pelo CC0 de Quaternius conservan su atribución en `public/avatars/Quaternius-LICENSE.txt`; no se añaden recursos de pago.
 
-La migración `20261230084450_weekly_shop_noche_de_partido.sql` prepara las tres filas desactivadas. Las ventas se activan en Supabase solo después de comprobar el cliente publicado. No se modifica la RPC de compras.
+La migración `20261230084450_weekly_shop_noche_de_partido.sql` preparó las tres filas desactivadas; se registró en producción como `20261230091050`. Tras comprobar Pages se activó esta selección y se retiró la anterior. No se modificó la RPC de compras ni los inventarios. Ver [registro de activación](ACTIVACION.md).
 
 ## Venta y colección
 
